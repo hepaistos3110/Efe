@@ -20,6 +20,9 @@ const settings = {
   voice: store.get('voice', ''),
   rate: store.get('rate', 1.05),
   pcUrl: store.get('pcUrl', ''),
+  ttsEngine: store.get('ttsEngine', 'gemini'), // 'gemini' (doğal) veya 'cihaz'
+  ttsVoice: store.get('ttsVoice', 'Charon'),
+  ttsModel: store.get('ttsModel', 'gemini-3.8-flash-lite-tts'),
 };
 
 // ---------------------------------------------------------------------------
@@ -93,42 +96,188 @@ function cleanForSpeech(text) {
   return text.replace(/[*_#`>]/g, '').replace(/https?:\/\/\S+/g, 'bağlantı').trim();
 }
 
-let speaking = false;
-let speechToken = 0;
-function speak(text) {
-  const token = ++speechToken;
+// --- Gemini doğal sesi (parça parça gelir, gelir gelmez çalınır) ---
+const DEFAULT_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
+const GEMINI_VOICES = [
+  ['Charon', 'Erkek: sakin, bilgili (JARVIS tarzı)'],
+  ['Orus', 'Erkek: kararlı, olgun'],
+  ['Iapetus', 'Erkek: net, açık'],
+  ['Algieba', 'Erkek: yumuşak, akıcı'],
+  ['Puck', 'Erkek: neşeli, enerjik'],
+  ['Fenrir', 'Erkek: heyecanlı'],
+  ['Enceladus', 'Erkek: alçak, nefesli'],
+  ['Kore', 'Kadın: kararlı, güven veren'],
+  ['Sulafat', 'Kadın: sıcak, samimi'],
+  ['Aoede', 'Kadın: ferah, rahat'],
+  ['Despina', 'Kadın: yumuşak, akıcı'],
+  ['Leda', 'Kadın: genç, canlı'],
+  ['Zephyr', 'Kadın: parlak, neşeli'],
+];
+const TTS_STYLE = 'Gerçek bir insan gibi; doğal, sıcak, akıcı ve samimi bir tonla, Türkçe söyle:';
+
+let audioCtx = null;
+let currentTts = null; // { ctrl, sources }
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+
+function pcmToBuffer(ctx, bytes, rate) {
+  const n = bytes.length >> 1;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, n * 2);
+  const buf = ctx.createBuffer(1, n, rate);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = view.getInt16(i * 2, true) / 32768;
+  return buf;
+}
+
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function speakGemini(text) {
+  const ctx = getAudioCtx();
+  const ctrl = new AbortController();
+  const tts = { ctrl, sources: [] };
+  currentTts = tts;
+  const body = {
+    contents: [{ parts: [{ text: `${TTS_STYLE} ${text}` }] }],
+    generationConfig: {
+      responseModalities: ['AUDIO'],
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: settings.ttsVoice || 'Charon' } } },
+    },
+  };
+  const timer = setTimeout(() => ctrl.abort(), 30000);
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(settings.ttsModel || DEFAULT_TTS_MODEL)}:streamGenerateContent?alt=sse`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.apiKey },
+    body: JSON.stringify(body),
+    signal: ctrl.signal,
+  });
+  if (!r.ok) { clearTimeout(timer); throw new Error(`Ses servisi: HTTP ${r.status}`); }
+
+  const reader = r.body.getReader();
+  const dec = new TextDecoder();
+  let sse = '';
+  let leftover = null; // tek sayıda bayt gelirse bir sonraki parçaya taşı
+  let nextTime = 0;
+  let lastSource = null;
+
+  const schedule = (bytes, rate) => {
+    if (leftover) { const m = new Uint8Array(leftover.length + bytes.length); m.set(leftover); m.set(bytes, leftover.length); bytes = m; leftover = null; }
+    if (bytes.length % 2) { leftover = bytes.slice(-1); bytes = bytes.slice(0, -1); }
+    if (!bytes.length) return;
+    const src = ctx.createBufferSource();
+    src.buffer = pcmToBuffer(ctx, bytes, rate);
+    src.connect(ctx.destination);
+    if (nextTime < ctx.currentTime + 0.05) nextTime = ctx.currentTime + 0.12; // küçük tampon: takılmadan başlasın
+    src.start(nextTime);
+    nextTime += src.buffer.duration;
+    tts.sources.push(src);
+    lastSource = src;
+  };
+
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      sse += dec.decode(value, { stream: true });
+      let i;
+      while ((i = sse.indexOf('\n')) >= 0) {
+        const line = sse.slice(0, i).trim();
+        sse = sse.slice(i + 1);
+        if (!line.startsWith('data:')) continue;
+        let d;
+        try { d = JSON.parse(line.slice(5)); } catch { continue; }
+        for (const part of d.candidates?.[0]?.content?.parts || []) {
+          const inline = part.inlineData;
+          if (!inline?.data) continue;
+          const rate = Number(/rate=(\d+)/.exec(inline.mimeType || '')?.[1]) || 24000;
+          let bytes = b64ToBytes(inline.data);
+          if (/wav/i.test(inline.mimeType || '')) bytes = bytes.subarray(44); // WAV başlığını at
+          schedule(bytes, rate);
+        }
+      }
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!lastSource) throw new Error('Ses gelmedi');
+  if (currentTts !== tts) return; // bu arada durduruldu
+  await new Promise((res) => { lastSource.onended = res; });
+}
+
+function stopGeminiAudio() {
+  if (!currentTts) return;
+  try { currentTts.ctrl.abort(); } catch { /* yoksay */ }
+  for (const s of currentTts.sources) { try { s.stop(); } catch { /* yoksay */ } }
+  currentTts = null;
+}
+
+// --- Cihazın kendi sesi (yedek) ---
+function speakDevice(text) {
   return new Promise((resolve) => {
-    if (!synth || !text) return resolve();
+    if (!synth) return resolve();
     synth.cancel();
     // Chrome uzun metinleri kesiyor; cümle cümle okuyoruz.
-    const parts = cleanForSpeech(text).match(/[^.!?…]+[.!?…]*/g) || [text];
+    const parts = text.match(/[^.!?…]+[.!?…]*/g) || [text];
     const voice = pickVoice();
     let left = parts.length;
-    speaking = true;
-    setState('speaking');
-    pauseListening();
     const done = () => { if (--left <= 0) resolve(); };
     // Bazı tarayıcılar onend'i hiç tetiklemiyor; emniyet için süre sınırı.
     setTimeout(resolve, 4000 + text.length * 120);
-    speak.keep = []; // Chrome'da çöp toplayıcı yüzünden onend kaybolmasın
+    speakDevice.keep = []; // Chrome'da çöp toplayıcı yüzünden onend kaybolmasın
     for (const p of parts) {
       const u = new SpeechSynthesisUtterance(p.trim());
       u.lang = 'tr-TR';
       if (voice) u.voice = voice;
       u.rate = Number(settings.rate) || 1;
       u.onend = done; u.onerror = done;
-      speak.keep.push(u);
+      speakDevice.keep.push(u);
       synth.speak(u);
     }
-  }).finally(() => {
-    if (token !== speechToken) return; // yerine yeni bir konuşma başladı
-    speaking = false;
-    afterTurn();
   });
+}
+
+let speaking = false;
+let speechToken = 0;
+let ttsWarned = false;
+async function speak(text) {
+  const token = ++speechToken;
+  const clean = cleanForSpeech(text || '');
+  if (!clean) return;
+  speaking = true;
+  setState('speaking');
+  pauseListening();
+  try {
+    if (settings.ttsEngine !== 'cihaz' && settings.apiKey) {
+      try {
+        await speakGemini(clean);
+      } catch (err) {
+        if (token !== speechToken || err.name === 'AbortError') return;
+        console.warn('Gemini sesi kullanılamadı, cihaz sesine geçiliyor:', err);
+        if (!ttsWarned) { ttsWarned = true; addMsg('err', 'Doğal ses şu an kullanılamadı (' + err.message + '), cihazın sesiyle devam ediyorum.'); }
+        await speakDevice(clean);
+      }
+    } else {
+      await speakDevice(clean);
+    }
+  } finally {
+    if (token === speechToken) { // yerine yeni bir konuşma başlamadıysa
+      speaking = false;
+      afterTurn();
+    }
+  }
 }
 
 function stopSpeaking() {
   speechToken++;
+  stopGeminiAudio();
   if (synth) synth.cancel();
   speaking = false;
 }
@@ -415,9 +564,10 @@ let history = [];
 function systemPrompt() {
   const now = new Date().toLocaleString('tr-TR', { dateStyle: 'full', timeStyle: 'short' });
   return [
-    'Sen Yayamaz\'sun: Iron Man filmlerindeki J.A.R.V.I.S. gibi zeki, kibar, hafif esprili bir kişisel sesli asistan.',
+    'Senin adın Yayamaz. Iron Man filmlerindeki J.A.R.V.I.S. gibi zeki, kibar, hafif esprili bir kişisel sesli asistansın. Kendini tanıtırken "Ben Yayamaz" de.',
     'Her zaman Türkçe konuş. Kullanıcıya ara sıra "efendim" diye hitap et.',
     'Cevapların sesli okunacak: kısa ve doğal konuş (genelde 1-3 cümle), madde işareti, markdown, emoji veya link yazma.',
+    'Günlük konuşma dilinde, akıcı ve sıcak cümleler kur; resmi, robot gibi veya ezber cümleler kurma. Sayıları ve kısaltmaları okunduğu gibi yaz (ör. "yüzde otuz", "saat on dört otuz").',
     'Bir işlem istenirse uygun aracı hemen çağır, sonra ne yaptığını tek cümleyle söyle.',
     pc
       ? `Bilgisayar modülü bağlı (${pc.platform}): program açma, ses ayarı, klasör açma gibi bilgisayar komutlarını yapabilirsin.`
@@ -532,7 +682,8 @@ ui.core.addEventListener('click', () => {
   if (busy) return;
   if (listening && !ui.wake.checked) { pauseListening(); setState('idle'); return; }
   if (listening && ui.wake.checked) { pauseListening(); }
-  // iOS'ta konuşma sentezi ilk dokunuşta "açılmalı"
+  // iOS'ta ses ilk dokunuşta "açılmalı"
+  getAudioCtx();
   if (synth && !synth.speaking) synth.speak(new SpeechSynthesisUtterance(''));
   startListening('once');
 });
@@ -546,6 +697,7 @@ ui.wake.addEventListener('change', () => {
 
 ui.textForm.addEventListener('submit', (e) => {
   e.preventDefault();
+  getAudioCtx();
   const t = ui.textInput.value.trim();
   if (!t) return;
   ui.textInput.value = '';
@@ -557,6 +709,8 @@ $('settingsBtn').addEventListener('click', () => {
   $('model').value = settings.model;
   $('rate').value = settings.rate;
   $('pcUrl').value = settings.pcUrl;
+  $('ttsEngine').value = settings.ttsEngine;
+  $('ttsVoice').value = settings.ttsVoice;
   loadVoices();
   ui.dialog.showModal();
 });
@@ -567,8 +721,27 @@ $('saveBtn').addEventListener('click', () => {
   settings.voice = $('voice').value;
   settings.rate = Number($('rate').value);
   settings.pcUrl = $('pcUrl').value.trim();
+  settings.ttsEngine = $('ttsEngine').value;
+  settings.ttsVoice = $('ttsVoice').value;
   for (const k of Object.keys(settings)) store.set(k, settings[k]);
   detectPc();
+});
+
+// Gemini ses listesi + önizleme
+for (const [name, desc] of GEMINI_VOICES) {
+  const o = document.createElement('option');
+  o.value = name; o.textContent = `${name} (${desc})`;
+  $('ttsVoice').append(o);
+}
+$('previewBtn').addEventListener('click', async () => {
+  getAudioCtx();
+  const prev = { ...settings };
+  settings.apiKey = $('apiKey').value.trim() || settings.apiKey;
+  settings.ttsEngine = $('ttsEngine').value;
+  settings.ttsVoice = $('ttsVoice').value;
+  stopSpeaking();
+  await speak('Merhaba efendim, ben Yayamaz. Sesim nasıl, beğendiniz mi?');
+  Object.assign(settings, { apiKey: prev.apiKey, ttsEngine: prev.ttsEngine, ttsVoice: prev.ttsVoice });
 });
 
 $('clearBtn').addEventListener('click', () => {

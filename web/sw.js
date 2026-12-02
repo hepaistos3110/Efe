@@ -1,5 +1,5 @@
 // Uygulama dosyalarını önbelleğe alır; yapay zekâ istekleri her zaman ağdan gider.
-const CACHE = 'yayamaz-v2';
+const CACHE = 'yayamaz-v3';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

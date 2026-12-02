@@ -221,3 +221,6 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .settings-form small { color: var(--muted); }
 .settings-form a { color: var(--cyan); }
 .settings-form .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+
+.settings-form .inline { display: flex; gap: 8px; }
+.settings-form .inline select { flex: 1; min-width: 0; }

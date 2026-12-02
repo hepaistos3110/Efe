@@ -84,7 +84,10 @@ Sonra ⚙ Ayarlar'dan API anahtarınızı girin.
 
 - **Tarayıcı:** Bilgisayarda Chrome veya Edge, Android'de Chrome, iPhone'da Safari kullanın.
   Firefox sesli dinlemeyi desteklemiyor; orada yazarak kullanabilirsiniz.
-- **Ses:** Ayarlar'dan Türkçe bir ses seçin. Windows'ta *Microsoft Emel*, Edge'de *Online (Natural)* sesler daha doğal.
+- **Ses:** Yayamaz varsayılan olarak Gemini'nin **doğal insan sesiyle** konuşur (ilk ses yaklaşık 1 saniyede başlar).
+  ⚙ Ayarlar → **Doğal ses** listesinden erkek/kadın 13 farklı ses seçip **▶ Dinle** ile deneyebilirsiniz.
+  Ücretsiz kullanımın günlük bir sınırı vardır; sınır dolarsa veya internet yavaşsa Yayamaz otomatik olarak
+  cihazın kendi sesine geçer. Ayarlar'dan "Cihazın kendi sesi"ni de seçebilirsiniz.
 - **Model:** Varsayılan `gemini-3.5-flash-lite` çok hızlıdır. Daha akıllı ama daha yavaş cevap için
   Ayarlar'dan `gemini-3.5-flash` yazabilirsiniz.
 
