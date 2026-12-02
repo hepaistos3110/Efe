@@ -69,7 +69,8 @@ Sonra ⚙ Ayarlar'dan API anahtarınızı girin.
 - "Saat kaç?" / "Bugün günlerden ne?"
 - "Ankara'da hava nasıl?"
 - "YouTube'da Tarkan aç"
-- "Google'da en iyi pizza tarifi ara"
+- "Bugün dolar kaç TL?" / "Dün Fenerbahçe maçı kaç kaç bitti?" / "Son dakika haberleri neler?" (internette arar, cevabı sesli söyler)
+- "Google'da en iyi pizza tarifi ara" (Google sayfasını açar)
 - "5 dakika sonra bana çayı hatırlat"
 - "Not al: yarın matematik ödevi var" / "Notlarımı oku"
 - "Spotify'ı aç" / "Chrome'u kapat"

@@ -443,8 +443,13 @@ const TOOLS = {
     parameters: S({ url: { type: 'string', description: 'Tam adres, https:// ile' } }, ['url']),
     run: ({ url }) => openUrl(url),
   },
+  internette_ara: {
+    description: 'İnternette Google ile arama yapar ve güncel bilgiyi özetleyip getirir: haberler, maç skorları, döviz/altın/kripto fiyatları, ürün fiyatları, etkinlikler, yeni çıkan film/oyun/şarkılar, kişiler ve senin bilmediğin veya güncel olabilecek her şey.',
+    parameters: S({ sorgu: { type: 'string', description: 'Aranacak şey, açık ve net (örn. "bugün dolar TL kuru")' } }, ['sorgu']),
+    run: ({ sorgu }) => searchWeb(sorgu),
+  },
   google_ara: {
-    description: 'Google\'da arama yapıp sonuçları tarayıcıda açar.',
+    description: 'Google arama sonuç sayfasını tarayıcıda açar. Yalnızca kullanıcı sayfayı açmanı isterse veya internette_ara başarısız olursa kullan.',
     parameters: S({ sorgu: { type: 'string' } }, ['sorgu']),
     run: ({ sorgu }) => openUrl('https://www.google.com/search?q=' + encodeURIComponent(sorgu)),
   },
@@ -586,6 +591,60 @@ async function openUrl(url) {
   return { tamam: true, acildi: url, not: w ? undefined : 'Kullanıcının bağlantıya dokunması gerekiyor' };
 }
 
+// İnternette arama: Gemini'nin Google Arama özelliğiyle ayrı bir istek
+async function searchWeb(sorgu) {
+  const body = {
+    contents: [{ role: 'user', parts: [{ text: `${sorgu}\n\nGüncel bilgiyi internette ara ve Türkçe, kısa ve öz özetle. Tarihleri, sayıları ve birimleri açıkça yaz.` }] }],
+    tools: [{ google_search: {} }],
+    generationConfig: { temperature: 0.3, maxOutputTokens: 600 },
+  };
+  const models = [settings.model || DEFAULT_MODEL, FALLBACK_MODEL].filter((m, i, a) => a.indexOf(m) === i);
+  let lastErr = 'Arama yapılamadı';
+  for (const model of models) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.apiKey },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(25000),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        lastErr = r.status === 429 ? 'Günlük ücretsiz arama sınırı doldu' : (d.error?.message || `HTTP ${r.status}`);
+        if (r.status === 429 || r.status === 400 || r.status === 403) break;
+        continue;
+      }
+      const c = d.candidates?.[0];
+      const ozet = (c?.content?.parts || []).filter((p) => p.text && !p.thought).map((p) => p.text).join('').trim();
+      if (!ozet) { lastErr = 'Sonuç bulunamadı'; continue; }
+      const kaynaklar = (c.groundingMetadata?.groundingChunks || [])
+        .map((ch) => ch.web).filter((w) => w?.uri)
+        .slice(0, 4);
+      showSources(kaynaklar);
+      return { ozet, kaynaklar: kaynaklar.map((w) => w.title || w.uri) };
+    } catch (err) {
+      lastErr = err.name === 'TimeoutError' ? 'Arama çok uzun sürdü' : String(err.message || err);
+    }
+  }
+  return { hata: lastErr, oneri: 'Kullanıcıya aramanın yapılamadığını söyle ve google_ara ile Google sayfasını aç.' };
+}
+
+function showSources(list) {
+  if (!list.length) return;
+  const el = document.createElement('div');
+  el.className = 'msg action sources';
+  el.append('🔎 Kaynaklar: ');
+  list.forEach((w, i) => {
+    if (i) el.append(' · ');
+    const a = document.createElement('a');
+    a.href = w.uri; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = w.title || 'kaynak';
+    el.append(a);
+  });
+  ui.log.append(el);
+  ui.log.scrollTop = ui.log.scrollHeight;
+}
+
 function toolDeclarations() {
   const all = { ...TOOLS, ...(pc ? PC_TOOLS : {}) };
   return Object.entries(all).map(([name, t]) => ({ name, description: t.description, parameters: t.parameters }));
@@ -617,7 +676,7 @@ function systemPrompt() {
     pc
       ? `Bilgisayar modülü bağlı (${pc.platform}): program açma, ses ayarı, klasör açma gibi bilgisayar komutlarını yapabilirsin.`
       : 'Bilgisayar modülü bağlı değil: program açma, ses ayarı gibi bilgisayar komutları istenirse bunun için bilgisayarda "python pc/george.py" çalıştırılması gerektiğini söyle.',
-    'Bilmediğin güncel bilgiler için google_ara aracını önerebilirsin.',
+    'Güncel bilgi gerektiren sorularda (haberler, skorlar, döviz, fiyatlar, yeni çıkan şeyler, bilmediğin konular) internette_ara aracını kullan, sonucu kendi cümlelerinle 1-3 cümlede söyle ve gerekirse bilginin tarihini belirt. Arama başarısız olursa bunu kibarca söyle ve google_ara ile sayfayı aç.',
     `Şu an: ${now}.`,
   ].join('\n');
 }

@@ -332,3 +332,6 @@ dialog::backdrop { background: rgba(0, 6, 12, 0.75); backdrop-filter: blur(3px);
 @media (prefers-reduced-motion: reduce) {
   .spin, .core-disc, .msg, .ops-meter i, .mic-dot { animation: none !important; }
 }
+
+.msg.sources { color: var(--muted); border-left-color: var(--line-strong); font-family: var(--font-ui); font-size: 13px; letter-spacing: 0; }
+.msg.sources a { color: var(--accent); }
