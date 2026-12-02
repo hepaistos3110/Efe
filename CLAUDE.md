@@ -12,6 +12,9 @@ Bu depo OpenMontage (https://github.com/OpenMontageInc/OpenMontage) video üreti
 It contains routing rules that determine your first action based on what the user asked.
 Skipping it WILL cause you to take the wrong action. See `PROJECT_CONTEXT.md` for architecture.
 
+**Then read [`VIDEO_SISTEMI.md`](VIDEO_SISTEMI.md)** — bu depoya özgü kurallar (0 $ varsayılan bütçe,
+Remotion atelier, `videolar/` teslim klasörü) ve bulut ortamı çözümleri (tarayıcı, yazı tipleri, engelli hostlar).
+
 ## Kurulum (bulut oturumu)
 
 `.venv` ya da `.env` yoksa video işine başlamadan önce kur:

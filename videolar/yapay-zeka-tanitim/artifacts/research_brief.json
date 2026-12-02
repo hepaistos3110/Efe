@@ -1,0 +1,185 @@
+{
+  "version": "1.0",
+  "topic": "Yapay zekâ (genel tanıtım, Türkçe, 30 sn)",
+  "research_date": "2026-12-02",
+  "research_summary": "Türkiye'de üretken yapay zekâ kullanımı bir yılda neredeyse ikiye katlandı (TÜİK: %19,2 → %37,6). Küresel olarak yapay zekâ internetten ve PC'den hızlı yayıldı, ama halk hâlâ onu 'düşünen, bilinçli, hep doğru' bir şey sanıyor. 30 saniyelik bir tanıtımın en güçlü malzemesi: yerel, taze bir istatistik + 'aslında ne olduğu' sorusunun yalın cevabı.",
+  "landscape": {
+    "existing_content": [
+      {
+        "title": "Artificial Intelligence (Common Craft)",
+        "url": "https://commoncraft.com/node/8739",
+        "source": "Common Craft",
+        "angle": "Basit animasyonlu tanım",
+        "what_it_covers": "YZ'nin ne olduğu, günlük örnekler",
+        "what_it_misses": "Türkçe değil; güncel veri yok"
+      },
+      {
+        "title": "What is AI in 2 Minutes?",
+        "url": "https://recapio.com/digest/what-is-ai-artificial-intelligence-in-2-minutes-by-ramesh-fadatare",
+        "source": "YouTube (Ramesh Fadatare)",
+        "angle": "Hızlı tanım + örnekler",
+        "what_it_covers": "Makine öğrenmesi, sesli asistan, öneri sistemleri",
+        "what_it_misses": "Kısa video formatına göre uzun, yerel bağlam yok"
+      },
+      {
+        "title": "Yapay zekâ nedir, ne değildir?",
+        "url": "https://www.webtekno.com/yapay-zeka-nedir-ne-degildir-h99619.html",
+        "source": "Webtekno",
+        "angle": "Türkçe yazılı mit/gerçek",
+        "what_it_covers": "YZ ≠ bilinç, YZ ≠ ML",
+        "what_it_misses": "Video değil; 2026 verisi yok"
+      }
+    ],
+    "saturated_angles": [
+      "'Robotlar dünyayı ele geçirecek mi?'",
+      "Uzun 'YZ nedir' ders anlatımları"
+    ],
+    "underserved_gaps": [
+      "2026 TÜİK verisiyle desteklenen, Türkçe, 30 saniyelik dikey tanıtım videosu"
+    ]
+  },
+  "trending": {
+    "recent_developments": [
+      {
+        "headline": "TÜİK: Üretken YZ kullanımı %37,6'ya çıktı",
+        "url": "https://www.chip.com.tr/guncel/turkiye-yapay-zekaya-alisti-kullanim-bir-yilda-neredeyse-ikiye-katlandi_184345.html",
+        "date": "2026-10",
+        "relevance": "Yerel ve taze kanca"
+      },
+      {
+        "headline": "Stanford AI Index 2026 yayımlandı",
+        "url": "https://hai.stanford.edu/ai-index/2026-ai-index-report",
+        "date": "2026-04-13",
+        "relevance": "Küresel bağlam: yetenek hâlâ hızlanıyor"
+      }
+    ],
+    "timeliness_window": "Aylar (2026 verisi taze)"
+  },
+  "data_points": [
+    {
+      "claim": "Türkiye'de 16-74 yaş üretken YZ kullanımı 2025'te %19,2 iken 2026'da %37,6",
+      "source_url": "https://www.yeniankara.com.tr/guncel/tuik-2026-yapay-zeka-verileri-kullanim-orani-yuzde-376ya-cikti-184785",
+      "source_name": "TÜİK (haber aktarımı)",
+      "credibility": "secondary_source",
+      "surprise_factor": "surprising",
+      "usable_as": "hook, stat_card"
+    },
+    {
+      "claim": "Türkiye'de YZ kullanımı kadınlarda %38,1, erkeklerde %37,2",
+      "source_url": "https://www.yeniankara.com.tr/guncel/tuik-2026-yapay-zeka-verileri-kullanim-orani-yuzde-376ya-cikti-184785",
+      "source_name": "TÜİK (haber aktarımı)",
+      "credibility": "secondary_source",
+      "surprise_factor": "counterintuitive",
+      "usable_as": "script_anchor"
+    },
+    {
+      "claim": "Altı ülkede haftalık üretken YZ kullanımı 2025'te %34'ten 2026'da %51'e çıktı",
+      "source_url": "https://aiweekly.co/node/22275",
+      "source_name": "Reuters Institute (aktarım)",
+      "credibility": "secondary_source",
+      "surprise_factor": "notable",
+      "usable_as": "stat_card"
+    },
+    {
+      "claim": "Stanford AI Index 2026: modeller doktora düzeyi bilim sorularında insanı geçiyor ama analog saat okumada hâlâ hata yapıyor",
+      "source_url": "https://hai.stanford.edu/news/inside-the-ai-index-12-takeaways-from-the-2026-report",
+      "source_name": "Stanford HAI",
+      "credibility": "primary_source",
+      "surprise_factor": "counterintuitive",
+      "usable_as": "closing_punch"
+    }
+  ],
+  "audience_insights": {
+    "common_questions": [
+      "Yapay zekâ tam olarak nedir?",
+      "Yapay zekâ düşünür mü, bilinçli mi?",
+      "Yapay zekâ işimi elimden alır mı?"
+    ],
+    "misconceptions": [
+      {
+        "myth": "Yapay zekâ insan gibi düşünür ve bilinçlidir",
+        "reality": "Verideki örüntülerden tahmin üretir; bilinci yoktur",
+        "source": "https://www.webtekno.com/yapay-zeka-hakkinda-yanlis-bilinen-bilgiler-h113451.html"
+      },
+      {
+        "myth": "Yapay zekâ her zaman doğru ve tarafsızdır",
+        "reality": "Hata yapabilir, verisindeki önyargıları taşır",
+        "source": "https://www.upwork.com/resources/artificial-intelligence-myths"
+      }
+    ],
+    "knowledge_level": "Genel izleyici: araçları duymuş/kullanmış, nasıl çalıştığını bilmiyor"
+  },
+  "angles_discovered": [
+    {
+      "name": "Türkiye Yapay Zekâyı Bir Yılda İkiye Katladı",
+      "hook": "Bir yılda iki kat: Türkiye'de her 10 kişiden yaklaşık 4'ü artık yapay zekâ kullanıyor.",
+      "type": "data_driven",
+      "why_now": "TÜİK 2026 verisi Ekim'de yayımlandı",
+      "grounded_in": [
+        "TÜİK %19,2 → %37,6"
+      ]
+    },
+    {
+      "name": "Yapay Zekâ Düşünmez, Tahmin Eder",
+      "hook": "Yapay zekâ düşünmüyor. Yaptığı şey çok daha şaşırtıcı.",
+      "type": "contrarian",
+      "why_now": "En yaygın yanılgı 'bilinçli' olduğu",
+      "grounded_in": [
+        "misconceptions[0]"
+      ]
+    },
+    {
+      "name": "Doktora Sorusunu Çözer, Saati Okuyamaz",
+      "hook": "Doktora sınavını geçen yapay zekâ, duvardaki saati okuyamıyor.",
+      "type": "narrative",
+      "why_now": "Stanford AI Index 2026 bulgusu",
+      "grounded_in": [
+        "Stanford AI Index 2026"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.chip.com.tr/guncel/turkiye-yapay-zekaya-alisti-kullanim-bir-yilda-neredeyse-ikiye-katlandi_184345.html",
+      "title": "Türkiye yapay zekaya alıştı",
+      "used_for": "TÜİK verisi",
+      "reliability": "secondary"
+    },
+    {
+      "url": "https://www.yeniankara.com.tr/guncel/tuik-2026-yapay-zeka-verileri-kullanim-orani-yuzde-376ya-cikti-184785",
+      "title": "TÜİK 2026 yapay zeka verileri",
+      "used_for": "TÜİK verisi",
+      "reliability": "secondary"
+    },
+    {
+      "url": "https://hai.stanford.edu/news/inside-the-ai-index-12-takeaways-from-the-2026-report",
+      "title": "Inside the AI Index: 12 Takeaways",
+      "used_for": "Küresel bağlam",
+      "reliability": "primary"
+    },
+    {
+      "url": "https://hai.stanford.edu/ai-index/2026-ai-index-report",
+      "title": "2026 AI Index Report",
+      "used_for": "Küresel bağlam",
+      "reliability": "primary"
+    },
+    {
+      "url": "https://aiweekly.co/node/22275",
+      "title": "Reuters Institute: AI use hits 51% weekly",
+      "used_for": "Küresel kullanım",
+      "reliability": "secondary"
+    },
+    {
+      "url": "https://www.webtekno.com/yapay-zeka-hakkinda-yanlis-bilinen-bilgiler-h113451.html",
+      "title": "Yapay zeka hakkında yanlış bilinenler",
+      "used_for": "Yanılgılar",
+      "reliability": "anecdotal"
+    },
+    {
+      "url": "https://www.upwork.com/resources/artificial-intelligence-myths",
+      "title": "Debunking 11 Common AI Myths in 2026",
+      "used_for": "Yanılgılar",
+      "reliability": "anecdotal"
+    }
+  ]
+}

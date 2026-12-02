@@ -1,0 +1,186 @@
+{
+  "version": "1.0",
+  "concept_options": [
+    {
+      "id": "A",
+      "title": "Bir Yılda İki Kat",
+      "hook": "Bir yılda iki kat: Türkiye'de her 10 kişiden yaklaşık 4'ü artık yapay zekâ kullanıyor.",
+      "narrative_structure": "data_narrative",
+      "visual_approach": "Koyu lacivert zemin, elektrik camgöbeği vurgu; büyük sayaçlı istatistik kartı (%19 → %38), ardından üç günlük kullanım sahnesi (AI görselleri) ve güçlü kapanış başlığı.",
+      "suggested_playbook": "flat-motion-graphics",
+      "target_audience": "Genel Türk izleyici",
+      "target_platform": "generic",
+      "target_duration_seconds": 30,
+      "key_points": [
+        "TÜİK: %19,2 → %37,6",
+        "YZ = verideki örüntülerden öğrenen yazılım",
+        "Günlük hayattaki yerleri"
+      ],
+      "tone": "Enerjik, güvenilir",
+      "grounded_in": [
+        "TÜİK 2026"
+      ],
+      "why_this_works": "Yerel ve taze bir rakam ilk 3 saniyede dikkat çeker; sonra 'nedir' sorusunu yalın cevaplar."
+    },
+    {
+      "id": "B",
+      "title": "Yapay Zekâ Düşünmez",
+      "hook": "Yapay zekâ düşünmüyor. Yaptığı şey çok daha şaşırtıcı.",
+      "narrative_structure": "myth_busting",
+      "visual_approach": "Kinetik tipografi ağırlıklı: 'DÜŞÜNMEZ' kelimesi kırılıp 'TAHMİN EDER'e dönüşür; nöron ağı çizgi animasyonu; minimal siyah-beyaz + tek neon vurgu.",
+      "suggested_playbook": "minimalist-diagram",
+      "target_audience": "Meraklı genel izleyici",
+      "target_platform": "generic",
+      "target_duration_seconds": 30,
+      "key_points": [
+        "Mit: bilinçli",
+        "Gerçek: örüntü + tahmin",
+        "Bu yüzden hata da yapar"
+      ],
+      "tone": "Merak uyandıran, zekice",
+      "grounded_in": [
+        "misconceptions"
+      ],
+      "why_this_works": "En yaygın yanılgıyı çevirir; izleyici 'aslında nasıl çalışıyor' merakıyla kalır."
+    },
+    {
+      "id": "C",
+      "title": "Doktora Sınavını Geçer, Saati Okuyamaz",
+      "hook": "Doktora sınavını geçen yapay zekâ, duvardaki saati okuyamıyor.",
+      "narrative_structure": "story",
+      "visual_approach": "Sinematik AI görselleri: laboratuvar, bir duvar saati yakın plan, hızlı kesmeler; sıcak-soğuk kontrast; altyazılı.",
+      "suggested_playbook": "clean-professional",
+      "target_audience": "Teknolojiye ilgili izleyici",
+      "target_platform": "generic",
+      "target_duration_seconds": 30,
+      "key_points": [
+        "Çok güçlü ama farklı bir zekâ",
+        "Güçlü ve zayıf yanları",
+        "Doğru kullanınca değerli"
+      ],
+      "tone": "Esprili, düşündürücü",
+      "grounded_in": [
+        "Stanford AI Index 2026"
+      ],
+      "why_this_works": "Paradoks akılda kalır; YZ'yi abartmadan ve küçümsemeden tanıtır."
+    }
+  ],
+  "selected_concept": {
+    "concept_id": "A",
+    "rationale": "Kullanıcı: ücretsiz, sessiz, görüntü kaliteli",
+    "modifications": [
+      "Anlatım yok (ses sonra eklenecek)",
+      "Müzik yok",
+      "AI görseli yok — tamamen el yapımı hareketli grafik",
+      "B konseptinden mit/gerçek sahnesi eklendi"
+    ]
+  },
+  "production_plan": {
+    "pipeline": "animated-explainer",
+    "playbook": "flat-motion-graphics",
+    "stages": [
+      {
+        "stage": "script",
+        "tools": [],
+        "approach": "~70 kelimelik Türkçe metin (30 sn)"
+      },
+      {
+        "stage": "assets",
+        "tools": [
+          {
+            "tool_name": "gemini_tts",
+            "role": "Türkçe anlatım",
+            "provider": "google",
+            "available": true,
+            "estimated_cost_usd": 0.02,
+            "why_this_provider": "Bağlı Gemini hesabı; doğal Türkçe ses, test edildi"
+          },
+          {
+            "tool_name": "google_imagen",
+            "role": "3-4 sahne görseli",
+            "provider": "google",
+            "available": true,
+            "estimated_cost_usd": 0.16,
+            "why_this_provider": "Bağlı Gemini hesabı; tek tutarlı stil"
+          },
+          {
+            "tool_name": "pixabay_music",
+            "role": "Telifsiz fon müziği",
+            "provider": "pixabay",
+            "available": true,
+            "estimated_cost_usd": 0.0,
+            "why_this_provider": "Ücretsiz"
+          }
+        ],
+        "approach": "Önce ses örneği, sonra görseller",
+        "fallback_if_unavailable": "google_tts"
+      },
+      {
+        "stage": "compose",
+        "tools": [
+          {
+            "tool_name": "video_compose",
+            "role": "Animasyonlu kurgu + kelime kelime altyazı",
+            "provider": "local",
+            "available": true,
+            "estimated_cost_usd": 0.0,
+            "why_this_provider": "Yerel render"
+          }
+        ],
+        "approach": "Remotion veya HyperFrames (kullanıcı seçecek)"
+      }
+    ],
+    "alternative_paths": [
+      {
+        "description": "Tamamen hareketli grafik, AI görseli yok",
+        "total_cost_usd": 0.02,
+        "quality_level": "budget",
+        "what_changes": "Sahne görselleri yerine yalnızca tipografi/grafik"
+      },
+      {
+        "description": "Gemini Omni ile 1-2 gerçek AI video klibi",
+        "total_cost_usd": 1.5,
+        "quality_level": "premium",
+        "what_changes": "Durağan görsel yerine gerçek hareketli çekimler; daha pahalı ve yavaş"
+      }
+    ],
+    "delivery_promise": {
+      "promise_type": "data_explainer",
+      "motion_required": true,
+      "tone_mode": "energetic",
+      "quality_floor": "presentable"
+    },
+    "music_source": {
+      "source_type": "none",
+      "mood_direction": "Ses sonra eklenecek"
+    },
+    "voice_selection": {
+      "provider": "gemini_tts",
+      "voice_id": "Kore",
+      "rationale": "Net ve sıcak; Türkçe test başarılı",
+      "estimated_cost_usd": 0.02,
+      "sample_approval_required": true
+    },
+    "render_runtime": "remotion",
+    "composition_mode": "atelier",
+    "art_direction": "projects/yapay-zeka-tanitim/art-direction.md"
+  },
+  "cost_estimate": {
+    "total_estimated_usd": 0.0,
+    "line_items": [
+      {
+        "tool": "video_compose",
+        "operation": "Remotion atelier render (yerel)",
+        "quantity": 1,
+        "estimated_usd": 0.0
+      }
+    ],
+    "budget_cap_usd": 0.0,
+    "budget_verdict": "within_budget"
+  },
+  "approval": {
+    "status": "approved_with_changes",
+    "user_notes": "Ücretsiz yap, para vermek yok. Sesiz yap, görüntü iyi olsun, sesi hallederiz.",
+    "approved_budget_usd": 0.0
+  }
+}

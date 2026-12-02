@@ -1,0 +1,187 @@
+{
+  "version": "1.0",
+  "project_id": "yapay-zeka-tanitim",
+  "decisions": [
+    {
+      "decision_id": "d1",
+      "stage": "proposal",
+      "category": "pipeline_selection",
+      "subject": "Pipeline",
+      "options_considered": [
+        {
+          "option_id": "animated-explainer",
+          "label": "Animated explainer",
+          "score": 0.9,
+          "reason": "Konudan tamamen üretilen anlatımlı video"
+        },
+        {
+          "option_id": "animation",
+          "label": "Animation",
+          "score": 0.6,
+          "reason": "Anlatım/veri yerine hareket odaklı",
+          "rejected_because": "Brief anlatımlı tanıtım istiyor"
+        }
+      ],
+      "selected": "animated-explainer",
+      "reason": "Konu → araştırma → anlatım → görsel akışı tam uyuyor",
+      "user_visible": true
+    },
+    {
+      "decision_id": "d2",
+      "stage": "proposal",
+      "category": "concept_selection",
+      "subject": "Konsept",
+      "options_considered": [
+        {
+          "option_id": "A",
+          "label": "Bir Yılda İki Kat",
+          "score": 0.9,
+          "reason": "Yerel taze veri"
+        },
+        {
+          "option_id": "B",
+          "label": "Yapay Zekâ Düşünmez",
+          "score": 0.7,
+          "reason": "Mit kırma",
+          "rejected_because": "Ana konsept değil; mit sahnesi A'ya eklendi"
+        },
+        {
+          "option_id": "C",
+          "label": "Saati Okuyamaz",
+          "score": 0.6,
+          "reason": "Paradoks",
+          "rejected_because": "Görsel üretimi gerektirir (ücretli)"
+        }
+      ],
+      "selected": "A",
+      "reason": "Önerilen konsept; kullanıcı itiraz etmedi",
+      "user_visible": true,
+      "user_approved": true
+    },
+    {
+      "decision_id": "d3",
+      "stage": "proposal",
+      "category": "render_runtime_selection",
+      "subject": "Kurgu motoru",
+      "options_considered": [
+        {
+          "option_id": "remotion",
+          "label": "Remotion",
+          "score": 0.85,
+          "reason": "Sayaç/veri sahneleri, ileride altyazı"
+        },
+        {
+          "option_id": "hyperframes",
+          "label": "HyperFrames",
+          "score": 0.7,
+          "reason": "Kinetik tipografi",
+          "rejected_because": "Önerilen Remotion; kullanıcı itiraz etmedi"
+        }
+      ],
+      "selected": "remotion",
+      "reason": "Önerildi, kullanıcı onayladı",
+      "user_visible": true,
+      "user_approved": true
+    },
+    {
+      "decision_id": "d4",
+      "stage": "proposal",
+      "category": "composition_mode",
+      "subject": "Kurgu yöntemi",
+      "options_considered": [
+        {
+          "option_id": "atelier",
+          "label": "Atelier",
+          "score": 0.9,
+          "reason": "Görüntü kalitesi öncelik"
+        },
+        {
+          "option_id": "templated",
+          "label": "Templated",
+          "score": 0.5,
+          "reason": "Hızlı",
+          "rejected_because": "Kullanıcı 'görüntü iyi olsun' dedi"
+        }
+      ],
+      "selected": "atelier",
+      "reason": "Ücretsiz; yalnızca yerel render",
+      "user_visible": true,
+      "user_approved": true
+    },
+    {
+      "decision_id": "d5",
+      "stage": "proposal",
+      "category": "voice_selection",
+      "subject": "Anlatım",
+      "options_considered": [
+        {
+          "option_id": "none",
+          "label": "Sessiz",
+          "score": 1,
+          "reason": "Kullanıcı isteği"
+        },
+        {
+          "option_id": "piper_tts",
+          "label": "Piper (yerel)",
+          "score": 0.5,
+          "reason": "Ücretsiz",
+          "rejected_because": "huggingface.co ağda engelli"
+        },
+        {
+          "option_id": "gemini_tts",
+          "label": "Gemini TTS",
+          "score": 0.6,
+          "reason": "Doğal ses",
+          "rejected_because": "Maliyet sıfır garanti edilemiyor"
+        }
+      ],
+      "selected": "none",
+      "reason": "Kullanıcı: sesi sonra hallederiz",
+      "user_visible": true,
+      "user_approved": true
+    },
+    {
+      "decision_id": "d6",
+      "stage": "proposal",
+      "category": "music_source",
+      "subject": "Müzik",
+      "options_considered": [
+        {
+          "option_id": "none",
+          "label": "Müziksiz",
+          "score": 1,
+          "reason": "Kullanıcı isteği"
+        },
+        {
+          "option_id": "pixabay_music",
+          "label": "Pixabay",
+          "score": 0.5,
+          "reason": "Ücretsiz",
+          "rejected_because": "pixabay.com ağda engelli"
+        }
+      ],
+      "selected": "none",
+      "reason": "Ses sonra eklenecek",
+      "user_visible": true,
+      "user_approved": true
+    },
+    {
+      "decision_id": "d7",
+      "stage": "proposal",
+      "category": "approval_policy",
+      "subject": "Onay politikası",
+      "options_considered": [
+        {
+          "option_id": "full_run",
+          "label": "Sonuna kadar götür",
+          "score": 1,
+          "reason": "Kullanıcı yalnızca sonucu istedi"
+        }
+      ],
+      "selected": "full_run",
+      "reason": "Kullanıcı 'Sesiz yap görüntü iyi olsun' diyerek doğrudan üretim istedi",
+      "user_visible": true,
+      "user_approved": true
+    }
+  ]
+}
