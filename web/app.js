@@ -21,13 +21,20 @@ const settings = {
   rate: store.get('rate', 1.05),
   pcUrl: store.get('pcUrl', ''),
   ttsEngine: store.get('ttsEngine', 'gemini'), // 'gemini' (doğal) veya 'cihaz'
-  ttsVoice: store.get('ttsVoice', 'Charon'),
+  ttsVoice: store.get('ttsVoice', 'Puck'),
+  voiceStyle: store.get('voiceStyle', 'cocuk'), // 'cocuk' (çocuksu) veya 'yetiskin'
   ttsModel: store.get('ttsModel', 'gemini-3.8-flash-lite-tts'),
   city: store.get('city', ''),
   googleClientId: store.get('googleClientId', ''),
   contacts: store.get('contacts', ''),
   timePreview: store.get('timePreview', ''),
 };
+
+// Eski kurulumlarda kayıtlı yetişkin ses (Charon) bir kereliğine çocuksu sese geçsin
+if (!store.get('voiceV2', false)) {
+  if (settings.ttsVoice === 'Charon') { settings.ttsVoice = 'Puck'; store.set('ttsVoice', 'Puck'); }
+  store.set('voiceV2', true);
+}
 
 // Arayüz panelleri (hud.js) için olaylar
 const hudEvents = new EventTarget();
@@ -111,21 +118,27 @@ function cleanForSpeech(text) {
 // --- Gemini doğal sesi (parça parça gelir, gelir gelmez çalınır) ---
 const DEFAULT_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
 const GEMINI_VOICES = [
+  ['Puck', 'Neşeli, enerjik (çocuksu sese en uygun)'],
+  ['Zephyr', 'Parlak, neşeli (çocuksu ses için 2. seçenek)'],
+  ['Leda', 'Genç, canlı'],
   ['Charon', 'Erkek: sakin, bilgili (JARVIS tarzı)'],
   ['Orus', 'Erkek: kararlı, olgun'],
   ['Iapetus', 'Erkek: net, açık'],
   ['Algieba', 'Erkek: yumuşak, akıcı'],
-  ['Puck', 'Erkek: neşeli, enerjik'],
   ['Fenrir', 'Erkek: heyecanlı'],
   ['Enceladus', 'Erkek: alçak, nefesli'],
   ['Kore', 'Kadın: kararlı, güven veren'],
   ['Sulafat', 'Kadın: sıcak, samimi'],
   ['Aoede', 'Kadın: ferah, rahat'],
   ['Despina', 'Kadın: yumuşak, akıcı'],
-  ['Leda', 'Kadın: genç, canlı'],
-  ['Zephyr', 'Kadın: parlak, neşeli'],
 ];
-const TTS_STYLE = 'Gerçek bir insan gibi; doğal, sıcak, akıcı ve samimi bir tonla, Türkçe söyle:';
+const TTS_STYLES = {
+  cocuk: 'Küçük, sevimli, 7 yaşında bir çocuk gibi konuş: ince ve tiz, neşeli, meraklı ve canlı bir sesle; gerçek bir insan çocuğu gibi doğal, akıcı ve biraz hızlı, Türkçe söyle:',
+  yetiskin: 'Gerçek bir insan gibi; doğal, sıcak, akıcı ve samimi bir tonla, Türkçe söyle:',
+};
+const isChildVoice = () => settings.voiceStyle !== 'yetiskin';
+// Çocuksu seste sesi çalarken hafifçe inceltir (yaklaşık 1 yarım ton)
+const childRate = () => (isChildVoice() ? 1.07 : 1);
 
 let audioCtx = null;
 let audioAnalyser = null; // arayüzdeki ses dalgası bunu okur (hud.js)
@@ -165,10 +178,10 @@ async function speakGemini(text) {
   const tts = { ctrl, sources: [] };
   currentTts = tts;
   const body = {
-    contents: [{ parts: [{ text: `${TTS_STYLE} ${text}` }] }],
+    contents: [{ parts: [{ text: `${TTS_STYLES[isChildVoice() ? 'cocuk' : 'yetiskin']} ${text}` }] }],
     generationConfig: {
       responseModalities: ['AUDIO'],
-      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: settings.ttsVoice || 'Charon' } } },
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: settings.ttsVoice || 'Puck' } } },
     },
   };
   const timer = setTimeout(() => ctrl.abort(), 30000);
@@ -193,10 +206,11 @@ async function speakGemini(text) {
     if (!bytes.length) return;
     const src = ctx.createBufferSource();
     src.buffer = pcmToBuffer(ctx, bytes, rate);
+    src.playbackRate.value = childRate();
     src.connect(audioAnalyser);
     if (nextTime < ctx.currentTime + 0.05) nextTime = ctx.currentTime + 0.12; // küçük tampon: takılmadan başlasın
     src.start(nextTime);
-    nextTime += src.buffer.duration;
+    nextTime += src.buffer.duration / src.playbackRate.value;
     tts.sources.push(src);
     lastSource = src;
   };
@@ -269,6 +283,7 @@ function speakDevice(text) {
       u.lang = 'tr-TR';
       if (voice) u.voice = voice;
       u.rate = Number(settings.rate) || 1;
+      u.pitch = isChildVoice() ? 1.6 : 1; // cihaz sesinde de çocuksu ton
       u.onend = done; u.onerror = done;
       speakDevice.keep.push(u);
       synth.speak(u);
@@ -486,7 +501,7 @@ const TOOLS = {
       setTimeout(() => {
         activeTimers.splice(activeTimers.indexOf(timer), 1);
         hudEvents.dispatchEvent(new Event('tasks'));
-        const m = mesaj || 'Zamanlayıcı doldu efendim.';
+        const m = mesaj || 'Zamanlayıcı doldu!';
         addMsg('bot', '⏰ ' + m);
         if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
         speak(m);
@@ -924,7 +939,7 @@ async function handleUserText(text) {
   }
   trimHistory();
   busy = false;
-  if (!reply) reply = 'Tamamdır efendim.';
+  if (!reply) reply = 'Tamamdır!';
   addMsg('bot', reply);
   await speak(reply);
 }
@@ -966,6 +981,7 @@ $('settingsBtn').addEventListener('click', () => {
   $('pcUrl').value = settings.pcUrl;
   $('ttsEngine').value = settings.ttsEngine;
   $('ttsVoice').value = settings.ttsVoice;
+  $('voiceStyle').value = settings.voiceStyle;
   $('city').value = settings.city;
   $('googleClientId').value = settings.googleClientId;
   $('contacts').value = settings.contacts;
@@ -982,6 +998,7 @@ $('saveBtn').addEventListener('click', () => {
   settings.pcUrl = $('pcUrl').value.trim();
   settings.ttsEngine = $('ttsEngine').value;
   settings.ttsVoice = $('ttsVoice').value;
+  settings.voiceStyle = $('voiceStyle').value;
   settings.city = $('city').value.trim();
   settings.googleClientId = $('googleClientId').value.trim();
   settings.contacts = $('contacts').value;
@@ -1004,9 +1021,10 @@ $('previewBtn').addEventListener('click', async () => {
   settings.apiKey = $('apiKey').value.trim() || settings.apiKey;
   settings.ttsEngine = $('ttsEngine').value;
   settings.ttsVoice = $('ttsVoice').value;
+  settings.voiceStyle = $('voiceStyle').value;
   stopSpeaking();
-  await speak('Merhaba efendim, ben Yayamaz. Sesim nasıl, beğendiniz mi?');
-  Object.assign(settings, { apiKey: prev.apiKey, ttsEngine: prev.ttsEngine, ttsVoice: prev.ttsVoice });
+  await speak('Merhaba! Ben Yayamaz, ormanda yaşayan küçük bir kızıl pandayım. Sesim nasıl, beğendin mi?');
+  Object.assign(settings, { apiKey: prev.apiKey, ttsEngine: prev.ttsEngine, ttsVoice: prev.ttsVoice, voiceStyle: prev.voiceStyle });
 });
 
 $('clearBtn').addEventListener('click', () => {
