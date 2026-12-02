@@ -1,5 +1,5 @@
 // Uygulama dosyalarını önbelleğe alır; yapay zekâ ve Google istekleri her zaman ağdan gider.
-const CACHE = 'yayamaz-panda-v2';
+const CACHE = 'yayamaz-panda-v3';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'google.js', 'ui.js', 'scene.js', 'vendor/three.module.min.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

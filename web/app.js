@@ -21,7 +21,7 @@ const settings = {
   rate: store.get('rate', 1.05),
   pcUrl: store.get('pcUrl', ''),
   ttsEngine: store.get('ttsEngine', 'gemini'), // 'gemini' (doğal) veya 'cihaz'
-  ttsVoice: store.get('ttsVoice', 'Puck'),
+  ttsVoice: store.get('ttsVoice', 'Zephyr'),
   voiceStyle: store.get('voiceStyle', 'cocuk'), // 'cocuk' (çocuksu) veya 'yetiskin'
   ttsModel: store.get('ttsModel', 'gemini-3.8-flash-lite-tts'),
   city: store.get('city', ''),
@@ -30,10 +30,10 @@ const settings = {
   timePreview: store.get('timePreview', ''),
 };
 
-// Eski kurulumlarda kayıtlı yetişkin ses (Charon) bir kereliğine çocuksu sese geçsin
-if (!store.get('voiceV2', false)) {
-  if (settings.ttsVoice === 'Charon') { settings.ttsVoice = 'Puck'; store.set('ttsVoice', 'Puck'); }
-  store.set('voiceV2', true);
+// Eski kurulumlarda kayıtlı yetişkin ses (Charon/Puck) bir kereliğine Zephyr çocuksu sesine geçsin
+if (!store.get('voiceV3', false)) {
+  if (['Charon', 'Puck'].includes(settings.ttsVoice)) { settings.ttsVoice = 'Zephyr'; store.set('ttsVoice', 'Zephyr'); }
+  store.set('voiceV3', true);
 }
 
 // Arayüz panelleri (hud.js) için olaylar
@@ -118,8 +118,8 @@ function cleanForSpeech(text) {
 // --- Gemini doğal sesi (parça parça gelir, gelir gelmez çalınır) ---
 const DEFAULT_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
 const GEMINI_VOICES = [
-  ['Puck', 'Neşeli, enerjik (çocuksu sese en uygun)'],
-  ['Zephyr', 'Parlak, neşeli (çocuksu ses için 2. seçenek)'],
+  ['Zephyr', 'Parlak, neşeli (Yayamaz\'ın sesi)'],
+  ['Puck', 'Neşeli, enerjik (çocuksu)'],
   ['Leda', 'Genç, canlı'],
   ['Charon', 'Erkek: sakin, bilgili (JARVIS tarzı)'],
   ['Orus', 'Erkek: kararlı, olgun'],
@@ -181,7 +181,7 @@ async function speakGemini(text) {
     contents: [{ parts: [{ text: `${TTS_STYLES[isChildVoice() ? 'cocuk' : 'yetiskin']} ${text}` }] }],
     generationConfig: {
       responseModalities: ['AUDIO'],
-      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: settings.ttsVoice || 'Puck' } } },
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: settings.ttsVoice || 'Zephyr' } } },
     },
   };
   const timer = setTimeout(() => ctrl.abort(), 30000);
