@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05080f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="George">
+  <title>George</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">G.E.O.R.G.E</div>
+    <div class="status-pills">
+      <span id="pcPill" class="pill off" title="Bilgisayar modülü">PC</span>
+      <button id="settingsBtn" class="icon-btn" aria-label="Ayarlar">⚙</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="core-wrap">
+      <button id="core" class="core idle" aria-label="Konuşmak için dokun">
+        <span class="ring r1"></span>
+        <span class="ring r2"></span>
+        <span class="ring r3"></span>
+        <span class="center"></span>
+      </button>
+      <div id="stateText" class="state-text">Konuşmak için dokun</div>
+      <div id="liveText" class="live-text"></div>
+    </section>
+
+    <section id="log" class="log" aria-live="polite"></section>
+  </main>
+
+  <footer class="bottom">
+    <label class="toggle">
+      <input type="checkbox" id="wakeToggle">
+      <span>Sürekli dinle ("George, …")</span>
+    </label>
+    <form id="textForm" class="text-form">
+      <input id="textInput" type="text" placeholder="Ya da buraya yaz…" autocomplete="off">
+      <button type="submit">Gönder</button>
+    </form>
+  </footer>
+
+  <dialog id="settings">
+    <form method="dialog" class="settings-form">
+      <h2>Ayarlar</h2>
+      <label>Gemini API anahtarı
+        <input id="apiKey" type="password" placeholder="AIza…" autocomplete="off">
+        <small>Ücretsiz anahtar: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Anahtar yalnızca bu cihazda saklanır.</small>
+      </label>
+      <label>Model
+        <input id="model" type="text" placeholder="gemini-3.5-flash-lite">
+      </label>
+      <label>Ses
+        <select id="voice"></select>
+      </label>
+      <label>Konuşma hızı
+        <input id="rate" type="range" min="0.7" max="1.5" step="0.05">
+      </label>
+      <label>Bilgisayar modülü adresi
+        <input id="pcUrl" type="text" placeholder="(otomatik)">
+        <small>Boş bırakın. George'u bilgisayarda <code>python pc/george.py</code> ile açtıysanız kendiliğinden bağlanır.</small>
+      </label>
+      <div class="row">
+        <button value="cancel" class="ghost">Kapat</button>
+        <button id="clearBtn" type="button" class="ghost">Sohbeti temizle</button>
+        <button id="saveBtn" value="save">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
