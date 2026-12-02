@@ -359,130 +359,205 @@ const butterflies = [0xffb3d1, 0xfff07a, 0xa8d8ff].map((c, i) => {
   return g;
 });
 
-// ---------------------------------------------------------------- KIZIL PANDA
+// ---------------------------------------------------------------- KIZIL PANDA (gerçekçi, tüylü)
+// Her parça: renkleri yüzeye boyanmış bir "deri" + üstünde katman katman tüy kabukları
+// (shell texturing). Kabuklar tek çizimde, örnekleme (instancing) ile çizilir.
 const C = {
-  orange: 0xd8622a, orangeLight: 0xe9894a, dark: 0x4a241a, white: 0xfbf1e4,
-  rust: 0x9a3a1c, pink: 0xf2a08a, black: 0x1c100b, tongue: 0xf07b86, mouthIn: 0x5b1b1e,
+  rust: 0xb8481b, rustLight: 0xdc7638, rustDeep: 0x83300f, dark: 0x26120b, darkWarm: 0x44200f,
+  white: 0xfffaf2, buff: 0xcf8a4e, tear: 0x7c2a12, black: 0x0d0705, tongue: 0xd9707a, mouthIn: 0x3a1214,
 };
+const col = (hex) => new THREE.Color(hex);
+const IS_MOBILE = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
+const SHELLS = IS_MOBILE ? 12 : 20;
+const FUR_SPHERE = new THREE.SphereGeometry(1, 40, 30);
+
+const shellIndex = new THREE.InstancedBufferAttribute(new Float32Array(SHELLS).map((_, i) => (i + 1) / SHELLS), 1);
+const FUR_VERT = `
+attribute float shell;
+uniform float furLen; uniform vec3 invScale; uniform float droop;
+varying float vShell; varying vec2 vFurUv;`;
+const FUR_FRAG = `
+uniform vec2 furDensity; uniform float tipLight;
+varying float vShell; varying vec2 vFurUv;
+float fhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`;
+
+function paintedSphere(paint) {
+  const g = FUR_SPHERE.clone();
+  const n = g.attributes.normal, c = new Float32Array(n.count * 3), v = new THREE.Vector3();
+  for (let i = 0; i < n.count; i++) {
+    v.fromBufferAttribute(n, i);
+    const k = paint(v);
+    c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return g;
+}
+
+function furMaterial(scale, { len, density, droop }) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
+  const avg = (scale[0] + scale[1] + scale[2]) / 3;
+  const uniforms = {
+    furLen: { value: len },
+    invScale: { value: new THREE.Vector3(1 / scale[0], 1 / scale[1], 1 / scale[2]) },
+    droop: { value: droop },
+    furDensity: { value: new THREE.Vector2(2 * Math.PI * avg * density, Math.PI * avg * density) },
+    tipLight: { value: 1.3 },
+  };
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>\n${FUR_VERT}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vShell = shell; vFurUv = uv;
+        transformed += normal * invScale * furLen * shell;
+        transformed.y -= droop * shell * shell * invScale.y;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\n${FUR_FRAG}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 g = vFurUv * furDensity;
+        vec2 cell = floor(g);
+        float r = fhash(cell);
+        vec2 f = fract(g) - 0.5 + (vec2(fhash(cell + 7.1), fhash(cell + 3.3)) - 0.5) * 0.6;
+        float strandLen = 0.45 + 0.55 * r;
+        if (vShell > strandLen) discard;
+        if (length(f) > 0.5 * (1.0 - vShell / strandLen) + 0.04) discard;
+        diffuseColor.rgb *= mix(0.62, tipLight, vShell / strandLen) * (0.85 + 0.3 * fhash(cell + 1.7));`);
+  };
+  m.customProgramCacheKey = () => 'fur-shell';
+  return m;
+}
+
+/** Tüylü elipsoid parça. paint(n): yüzey normaline göre renk. */
+function furPart(paint, pos, scale, { parent = panda, len = 0.05, density = 70, droop = 0.0 } = {}) {
+  const geo = paintedSphere(paint);
+  const skin = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, color: 0x9a9a9a }));
+  skin.position.set(...pos);
+  skin.scale.set(...scale);
+  skin.castShadow = true;
+  const sg = new THREE.InstancedBufferGeometry().copy(geo);
+  sg.instanceCount = SHELLS;
+  sg.setAttribute('shell', shellIndex);
+  const shells = new THREE.Mesh(sg, furMaterial(scale, { len, density, droop }));
+  shells.frustumCulled = false;
+  skin.add(shells);
+  parent.add(skin);
+  return skin;
+}
+const solid = (hex) => { const c = col(hex); return () => c; };
+const near = (n, x, y, z, r) => { const d = Math.hypot(n.x - x, n.y - y, n.z - z); return d < r ? 1 - d / r : 0; };
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
 const panda = new THREE.Group();
 scene.add(panda);
 
-// bacaklar ve ayaklar
+// bacaklar ve ayaklar: siyaha yakın koyu kahve
 for (const sx of [-1, 1]) {
-  blob(C.dark, [sx * 0.36, 0.42, 0.02], [0.33, 0.42, 0.33], { parent: panda });
-  blob(C.dark, [sx * 0.38, 0.13, 0.16], [0.31, 0.17, 0.4], { parent: panda });
+  furPart((n) => col(C.dark).lerp(col(C.darkWarm), smooth(0.2, 1, n.y) * 0.6), [sx * 0.36, 0.42, 0.02], [0.33, 0.42, 0.33], { len: 0.05 });
+  furPart(solid(C.dark), [sx * 0.38, 0.13, 0.16], [0.31, 0.17, 0.4], { len: 0.03 });
 }
-// gövde ve göğüs
-const body = blob(C.orange, [0, 0.98, 0], [0.74, 0.82, 0.6], { parent: panda });
-blob(C.orangeLight, [0, 1.0, 0.33], [0.48, 0.6, 0.34], { parent: panda, outline: 0 });
+// gövde: sırt ve omuzlar kızıl, göğüs ve karın koyu (gerçek kızıl pandalardaki gibi)
+const body = furPart((n) => {
+  const belly = smooth(0.2, 0.75, n.z) * smooth(0.2, -0.45, n.y);
+  return col(C.rust).lerp(col(C.rustLight), smooth(0.3, 0.9, n.y) * 0.5).lerp(col(C.dark), Math.min(1, belly * 1.4));
+}, [0, 0.98, 0], [0.74, 0.82, 0.6], { len: 0.07, density: 42 });
 
-// kuyruk (halkalı)
+// kuyruk: kızıl ve açık ton halkalar, ucu koyu
 const tail = new THREE.Group();
 tail.position.set(0.35, 0.55, -0.45);
 panda.add(tail);
 {
-  const pts = [];
   for (let i = 0; i < 9; i++) {
     const t = i / 8;
-    pts.push([0.15 + Math.sin(t * 1.8) * 0.55, t * 1.25, -t * 0.25 - Math.sin(t * 3) * 0.08, 0.2 + Math.sin(t * Math.PI) * 0.1]);
+    const r = 0.2 + Math.sin(t * Math.PI) * 0.1;
+    const hex = i === 8 ? C.darkWarm : i % 2 ? C.buff : C.rust;
+    furPart(solid(hex), [0.15 + Math.sin(t * 1.8) * 0.55, t * 1.25, -t * 0.25 - Math.sin(t * 3) * 0.08], [r, r * 0.95, r], { parent: tail, len: 0.1, density: 40, droop: 0.02 });
   }
-  pts.forEach(([x, y, z, r], i) => blob(i % 2 ? C.rust : C.orange, [x, y, z], [r, r * 0.95, r], { parent: tail, outline: i === 0 ? 0.04 : 0.03 }));
 }
 
-// kollar (omuzdan döner)
+// kollar (omuzdan döner): koyu, omuz başı kızıla döner
 function makeArm(side) {
   const pivot = new THREE.Group();
   pivot.position.set(side * 0.58, 1.42, 0.06);
   panda.add(pivot);
-  blob(C.dark, [0, -0.36, 0], [0.19, 0.42, 0.19], { parent: pivot });
-  const paw = blob(C.dark, [0, -0.78, 0.02], [0.2, 0.17, 0.17], { parent: pivot });
-  // pati yastıkçığı (avuç içi)
-  const pad = blob(C.pink, [0, -0.1, 0.72], [0.55, 0.5, 0.3], { parent: paw, outline: 0 });
-  for (const [x, y] of [[-0.55, 0.5], [0, 0.72], [0.55, 0.5]]) blob(C.pink, [x, y, 0.75], [0.2, 0.2, 0.15], { parent: paw, outline: 0 });
-  pad.castShadow = false;
+  furPart((n) => col(C.dark).lerp(col(C.rustDeep), smooth(0.55, 0.95, n.y)), [0, -0.36, 0], [0.19, 0.42, 0.19], { parent: pivot, len: 0.045 });
+  furPart(solid(C.dark), [0, -0.78, 0.02], [0.2, 0.17, 0.17], { parent: pivot, len: 0.03 });
   return pivot;
 }
 const armL = makeArm(-1), armR = makeArm(1);
 
-// kafa
+// kafa: kızıl, beyaz ağız-yanak-kaş lekeleri ve gözden ağza inen "gözyaşı" izleri
 const head = new THREE.Group();
 head.position.set(0, 1.98, 0.05);
 panda.add(head);
-blob(C.orange, [0, 0, 0], [0.8, 0.68, 0.66], { parent: head });
-// yüzdeki beyaz alanlar
-blob(C.white, [0, -0.2, 0.43], [0.42, 0.28, 0.3], { parent: head, outline: 0 });
-for (const sx of [-1, 1]) {
-  blob(C.white, [sx * 0.42, -0.1, 0.38], [0.24, 0.2, 0.18], { parent: head, outline: 0 });
-  blob(C.white, [sx * 0.23, 0.22, 0.56], [0.12, 0.08, 0.06], { parent: head, outline: 0 }); // kaşlar
-}
-// kulaklar
+const segDist = (n, a, b) => {
+  const ab = b.clone().sub(a), t = Math.min(1, Math.max(0, n.clone().sub(a).dot(ab) / ab.lengthSq()));
+  return n.distanceTo(a.clone().addScaledVector(ab, t));
+};
+const tearA = [-1, 1].map((sx) => [new THREE.Vector3(sx * 0.3, 0.06, 0.95).normalize(), new THREE.Vector3(sx * 0.2, -0.5, 0.84).normalize()]);
+furPart((n) => {
+  let c = col(C.rust).lerp(col(C.rustLight), smooth(0.1, 0.8, n.y) * 0.6);
+  let w = near(n, 0, -0.42, 0.9, 0.5) * 2.2;                              // ağız çevresi
+  for (const sx of [-1, 1]) {
+    w = Math.max(w, near(n, sx * 0.72, -0.22, 0.66, 0.42) * 2.4);           // yanaklar
+    w = Math.max(w, near(n, sx * 0.3, 0.36, 0.88, 0.17) * 2.6);             // kaşlar
+  }
+  c = c.lerp(col(C.white), Math.min(1, w));
+  for (const [a, b] of tearA) {
+    const d = segDist(n, a, b);
+    if (d < 0.13) c = c.lerp(col(C.tear), smooth(0.13, 0.06, d));
+  }
+  return c.lerp(col(C.rustDeep), smooth(-0.6, -0.95, n.y) * 0.7);           // çene altı
+}, [0, 0, 0], [0.8, 0.68, 0.66], { parent: head, len: 0.04, density: 55 });
+// burun-ağız çıkıntısı (beyaz, kısa tüylü)
+furPart((n) => col(C.white).lerp(col(0xd9cfc2), smooth(0, -0.8, n.y)), [0, -0.2, 0.43], [0.36, 0.25, 0.3], { parent: head, len: 0.02, density: 70 });
+
+// kulaklar: kenarları uzun beyaz tüylü, içi koyu kızıl, arkası koyu
 const ears = [];
 for (const sx of [-1, 1]) {
   const ear = new THREE.Group();
-  ear.position.set(sx * 0.52, 0.56, 0.02);
+  ear.position.set(sx * 0.5, 0.5, -0.02);
   ear.rotation.z = -sx * 0.42;
-  ear.scale.setScalar(1.35);
   head.add(ear);
-  const outer = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.42, 20), toon(C.white));
-  outer.scale.z = 0.5;
-  const outerLine = new THREE.Mesh(outer.geometry, outlineMat);
-  outerLine.scale.setScalar(1.12);
-  outer.add(outerLine);
-  const mid = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.36, 20), toon(C.orange));
-  mid.scale.z = 0.5; mid.position.set(0, -0.02, -0.03);
-  const inner = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.26, 16), toon(C.dark));
-  inner.scale.z = 0.4; inner.position.set(0, -0.04, 0.07);
-  ear.add(outer, mid, inner);
+  furPart((n) => {
+    if (n.z < -0.2) return col(C.darkWarm);
+    return col(C.rustDeep).lerp(col(C.white), smooth(0.55, 0.85, Math.hypot(n.x, n.y)));
+  }, [0, 0.16, 0], [0.2, 0.26, 0.07], { parent: ear, len: 0.07, density: 60, droop: 0.01 });
   ears.push(ear);
 }
-// gözler: mutlu kapalı (^ ^) ve açık
+
+// gözler: parlak koyu kahve, göz kırpar; sevinince kısılır
 const happyEyes = new THREE.Group(), openEyes = new THREE.Group();
 head.add(happyEyes, openEyes);
-const eyeDark = new THREE.MeshBasicMaterial({ color: C.black });
+const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1a0b06, roughness: 0.12, metalness: 0.1 });
+const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 for (const sx of [-1, 1]) {
-  const arc = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.034, 8, 20, Math.PI), eyeDark);
-  arc.position.set(sx * 0.22, 0.04, 0.66);
-  arc.rotation.x = -0.25;
-  happyEyes.add(arc);
-  const eye = new THREE.Mesh(SPHERE, eyeDark);
-  eye.scale.set(0.085, 0.105, 0.05);
-  eye.position.set(sx * 0.22, 0.04, 0.64);
-  const shine = new THREE.Mesh(SPHERE, new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  shine.scale.set(0.35, 0.3, 0.3);
-  shine.position.set(0.3, 0.35, 0.8);
+  const eye = new THREE.Mesh(SPHERE, eyeMat);
+  eye.scale.set(0.075, 0.07, 0.05);
+  eye.position.set(sx * 0.24, 0.05, 0.62);
+  const shine = new THREE.Mesh(SPHERE, shineMat);
+  shine.scale.set(0.22, 0.22, 0.2);
+  shine.position.set(0.35, 0.4, 0.85);
   eye.add(shine);
   openEyes.add(eye);
 }
-openEyes.visible = false;
-// burun
-blob(C.black, [0, -0.08, 0.7], [0.085, 0.058, 0.055], { parent: head, outline: 0, mat: new THREE.MeshToonMaterial({ color: C.black, gradientMap: toonGrad }) });
-// ağız: koyu iç + pembe dil; konuşurken açılır
+// burun: geniş, nemli parlak siyah
+const nose = new THREE.Mesh(SPHERE, new THREE.MeshStandardMaterial({ color: C.black, roughness: 0.25 }));
+nose.scale.set(0.1, 0.06, 0.06);
+nose.position.set(0, -0.08, 0.72);
+head.add(nose);
+// ağız: koyu iç + dil; konuşurken açılır
 const mouth = new THREE.Group();
-mouth.position.set(0, -0.25, 0.64);
+mouth.position.set(0, -0.33, 0.68);
+mouth.rotation.x = 0.45;
 head.add(mouth);
-const mouthIn = new THREE.Mesh(SPHERE, new THREE.MeshBasicMaterial({ color: C.mouthIn }));
-mouthIn.scale.set(0.12, 0.08, 0.05);
-const tongue = new THREE.Mesh(SPHERE, new THREE.MeshBasicMaterial({ color: C.tongue }));
+const mouthIn = new THREE.Mesh(SPHERE, new THREE.MeshStandardMaterial({ color: C.mouthIn, roughness: 0.6 }));
+mouthIn.scale.set(0.1, 0.08, 0.04);
+const tongue = new THREE.Mesh(SPHERE, new THREE.MeshStandardMaterial({ color: C.tongue, roughness: 0.4 }));
 tongue.scale.set(0.7, 0.45, 0.6);
 tongue.position.set(0, -0.45, 0.45);
 mouthIn.add(tongue);
 mouth.add(mouthIn);
-// gülümseme çizgisi (w şekli)
-for (const sx of [-1, 1]) {
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.014, 6, 14, Math.PI), eyeDark);
-  lip.position.set(sx * 0.06, 0.09, 0.03);
-  lip.rotation.z = Math.PI;
-  mouth.add(lip);
-}
-// yanak allığı
-for (const sx of [-1, 1]) {
-  const blush = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: 0xff7f8f, transparent: true, opacity: 0.45, depthWrite: false }));
-  blush.scale.set(0.22, 0.14, 1);
-  blush.position.set(sx * 0.42, -0.16, 0.58);
-  head.add(blush);
-}
 
-panda.traverse((o) => { if (o.isMesh && o.material !== outlineMat) o.castShadow = true; });
 
 // panda altında yumuşak gölge lekesi (gölge haritası yetersizse de dursun)
 {
@@ -541,7 +616,7 @@ function applyTime(h) {
   skyUniforms.bottomColor.value.copy(groundCol).multiplyScalar(0.8);
   scene.fog.color.copy(skyHor).lerp(skyTop, 0.25);
   hemi.color.copy(skyHor).lerp(new THREE.Color(0xffffff), 0.3);
-  hemi.groundColor.copy(groundCol).multiplyScalar(0.6);
+  hemi.groundColor.copy(groundCol).lerp(new THREE.Color(0x9a8f84), 0.55).multiplyScalar(0.6);
   hemi.intensity = amb;
   groundMat.color.copy(groundCol);
 
@@ -555,7 +630,7 @@ function applyTime(h) {
   // ay geceleyin karşı yayda
   let moonT = ((h + 24 - 18.75) % 24) / 11.5;
   const moonA = moonT * Math.PI;
-  moon.position.set(Math.cos(Math.PI - moonA) * 130, Math.sin(moonA) * 80 + 22, -280);
+  moon.position.set(Math.cos(Math.PI - moonA) * 130, Math.sin(moonA) * 62 + 16, -280);
   moon.visible = moonT >= 0 && moonT <= 1.05 && night > 0.05;
 
   const lightSrc = night > 0.5 ? moon.position : sun.position;
@@ -563,7 +638,7 @@ function applyTime(h) {
   keyLight.position.y = Math.max(keyLight.position.y, 6);
   keyLight.color.copy(night > 0.5 ? new THREE.Color(0x9fb4ff) : lightCol);
   keyLight.intensity = inten;
-  fill.intensity = 0.25 + (1 - night) * 0.15;
+  fill.intensity = 0.45 + (1 - night) * 0.5;
 
   starMat.opacity = night * 0.95;
   fireflyMat.opacity = night * 0.9;
@@ -647,26 +722,22 @@ function animate() {
     e.rotation.z += (target - e.rotation.z) * k;
   });
 
-  // gözler: dinlerken/düşünürken açık ve göz kırpar; mutluyken ^ ^
-  const eyesOpen = state === 'listening' || state === 'thinking' || state === 'error';
-  happyEyes.visible = !eyesOpen;
-  openEyes.visible = eyesOpen;
-  if (eyesOpen) {
-    if (now > blinkAt) blinkAt = now + 2500 + Math.random() * 2500;
-    const blink = blinkAt - now < 120 ? 0.15 : 1;
-    openEyes.children.forEach((e) => { e.scale.y = 0.105 * blink; });
-    openEyes.position.y = state === 'thinking' ? 0.03 : 0;
-  }
+  // gözler: her zaman açık ve doğal aralıklarla kırpar; sevinince kısılır
+  if (now > blinkAt) blinkAt = now + 2200 + Math.random() * 3000;
+  let lid = blinkAt - now < 130 ? 0.1 : 1;
+  if (cheering) lid = Math.min(lid, 0.35);
+  openEyes.children.forEach((e) => { e.scale.y += (0.07 * lid - e.scale.y) * Math.min(1, dt * 30); });
+  openEyes.position.y = state === 'thinking' ? 0.02 : 0;
 
   // ağız: konuşurken ses düzeyiyle açılır
-  let target = cheering ? 0.9 : 0.35;
+  let target = cheering ? 0.7 : 0.05;
   if (state === 'speaking') {
     const lvl = window.yayamaz?.getLevel?.();
     target = lvl != null ? 0.15 + Math.min(1, lvl * 2.2) * 1.1 : 0.2 + Math.abs(Math.sin(t * 13)) * 0.7 * (0.6 + 0.4 * Math.sin(t * 3.1));
   } else if (state === 'thinking') target = 0.12;
   else if (state === 'listening') target = 0.2;
   mouthOpen += (target - mouthOpen) * Math.min(1, dt * 18);
-  mouthIn.scale.y = 0.03 + mouthOpen * 0.1;
+  mouthIn.scale.y = 0.015 + mouthOpen * 0.09;
   mouthIn.position.y = -mouthOpen * 0.03;
 
   // duman
