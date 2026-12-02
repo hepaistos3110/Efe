@@ -117,6 +117,8 @@ function cleanForSpeech(text) {
 
 // --- Gemini doğal sesi (parça parça gelir, gelir gelmez çalınır) ---
 const DEFAULT_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
+const TTS_FALLBACK_MODELS = ['gemini-3.8-flash-tts', 'gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview'];
+let ttsWorkingModel = null; // bu oturumda çalıştığı görülen model
 const GEMINI_VOICES = [
   ['Zephyr', 'Parlak, neşeli (Yayamaz\'ın sesi)'],
   ['Puck', 'Neşeli, enerjik (çocuksu)'],
@@ -185,13 +187,21 @@ async function speakGemini(text) {
     },
   };
   const timer = setTimeout(() => ctrl.abort(), 30000);
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(settings.ttsModel || DEFAULT_TTS_MODEL)}:streamGenerateContent?alt=sse`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.apiKey },
-    body: JSON.stringify(body),
-    signal: ctrl.signal,
-  });
-  if (!r.ok) { clearTimeout(timer); throw new Error(`Ses servisi: HTTP ${r.status}`); }
+  // Bir ses modelinin günlük kotası dolarsa (429) ya da model yoksa (404) sıradakini dene
+  const models = [...new Set([ttsWorkingModel, settings.ttsModel || DEFAULT_TTS_MODEL, ...TTS_FALLBACK_MODELS].filter(Boolean))];
+  let r = null;
+  for (const m of models) {
+    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:streamGenerateContent?alt=sse`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.apiKey },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+    if (r.ok) { ttsWorkingModel = m; break; }
+    if (r.status !== 429 && r.status !== 404 && r.status !== 503) break;
+    console.warn(`Ses modeli ${m} kullanılamadı (HTTP ${r.status}), sıradaki deneniyor`);
+  }
+  if (!r.ok) { clearTimeout(timer); throw new Error(r.status === 429 ? 'Ses kotası doldu' : `Ses servisi: HTTP ${r.status}`); }
 
   const reader = r.body.getReader();
   const dec = new TextDecoder();
@@ -242,7 +252,11 @@ async function speakGemini(text) {
   }
   if (!lastSource) throw new Error('Ses gelmedi');
   if (currentTts !== tts) return; // bu arada durduruldu
-  await new Promise((res) => { lastSource.onended = res; });
+  if (ctx.state !== 'running') { stopGeminiAudio(); throw new Error('Ses çalınamadı (tarayıcı sesi engelledi)'); }
+  await new Promise((res) => {
+    lastSource.onended = res;
+    setTimeout(res, Math.max(0, nextTime - ctx.currentTime) * 1000 + 3000); // onended kaybolursa takılma
+  });
 }
 
 // 3D sahne bunu okuyarak pandanın ağzını sesle oynatır
