@@ -276,6 +276,85 @@ def sistem_bilgisi() -> dict:
     return bilgi
 
 
+# ---------------------------------------------------------------------------
+# Canlı göstergeler (arayüzdeki sistem panelleri için, ~2 sn'de bir okunur)
+# ---------------------------------------------------------------------------
+_cpu_prev: tuple[float, float] | None = None
+
+
+def _cpu_times() -> tuple[float, float] | None:
+    """(boşta, toplam) süreleri; psutil olmadan."""
+    if SYSTEM == "Windows":
+        FT = ctypes.c_ulonglong
+        idle, kern, user = FT(), FT(), FT()
+        if ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kern), ctypes.byref(user)):  # type: ignore[attr-defined]
+            return float(idle.value), float(kern.value + user.value)  # çekirdek süresi boştayı içerir
+        return None
+    if SYSTEM == "Linux":
+        try:
+            vals = [float(x) for x in Path("/proc/stat").read_text().split("\n")[0].split()[1:]]
+            return vals[3] + (vals[4] if len(vals) > 4 else 0), sum(vals)
+        except OSError:
+            return None
+    return None
+
+
+def _cpu_percent() -> float | None:
+    global _cpu_prev
+    now = _cpu_times()
+    if not now:
+        return None
+    prev, _cpu_prev = _cpu_prev, now
+    if not prev or now[1] <= prev[1]:
+        return None
+    return round(100 * (1 - (now[0] - prev[0]) / (now[1] - prev[1])), 1)
+
+
+def _mem_percent() -> float | None:
+    if SYSTEM == "Windows":
+
+        class MS(ctypes.Structure):
+            _fields_ = [("len", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [(n, ctypes.c_ulonglong) for n in
+                       ("tp", "ap", "tpf", "apf", "tv", "av", "aev")]
+
+        m = MS(); m.len = ctypes.sizeof(MS)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):  # type: ignore[attr-defined]
+            return float(m.load)
+        return None
+    if SYSTEM == "Linux":
+        try:
+            info = {l.split(":")[0]: float(l.split()[1]) for l in Path("/proc/meminfo").read_text().splitlines() if ":" in l}
+            return round(100 * (1 - info["MemAvailable"] / info["MemTotal"]), 1)
+        except (OSError, KeyError, ValueError):
+            return None
+    return None
+
+
+def canli_durum() -> dict:
+    total, used, free = shutil.disk_usage(HOME)
+    d: dict = {"disk": round(100 * (total - free) / total, 1), "cpu": None, "bellek": None, "pil": None, "sarjda": None}
+    try:
+        import psutil  # isteğe bağlı, varsa en doğrusu
+
+        d["cpu"] = psutil.cpu_percent(interval=None)
+        d["bellek"] = psutil.virtual_memory().percent
+        b = psutil.sensors_battery()
+        if b:
+            d["pil"], d["sarjda"] = round(b.percent), b.power_plugged
+        return d
+    except ImportError:
+        pass
+    d["cpu"] = _cpu_percent()
+    d["bellek"] = _mem_percent()
+    try:
+        b = sistem_bilgisi().get("pil")
+        if b:
+            d["pil"], d["sarjda"] = b["yuzde"], b["sarjda"]
+    except Exception:  # noqa: BLE001
+        pass
+    return d
+
+
 def _desktop() -> Path:
     for p in (HOME / "OneDrive" / "Desktop", HOME / "OneDrive" / "Masaüstü", HOME / "Desktop", HOME / "Masaüstü"):
         if p.is_dir():
@@ -401,7 +480,7 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*a, directory=str(WEB_DIR), **kw)
 
     def log_message(self, fmt, *args):  # sessiz statik dosya logu
-        if self.path.startswith("/api/"):
+        if self.path.startswith("/api/") and not self.path.startswith("/api/canli"):
             sys.stderr.write("  " + (fmt % args) + "\n")
 
     def end_headers(self):
@@ -429,6 +508,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(403, {"hata": "izin yok"})
             if self.path == "/api/durum":
                 return self._json(200, {"george": True, "platform": SYSTEM, "komutlar": list(KOMUTLAR)})
+            if self.path == "/api/canli":
+                return self._json(200, canli_durum())
             return self._json(404, {"hata": "yok"})
         return super().do_GET()
 

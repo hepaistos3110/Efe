@@ -23,7 +23,13 @@ const settings = {
   ttsEngine: store.get('ttsEngine', 'gemini'), // 'gemini' (doğal) veya 'cihaz'
   ttsVoice: store.get('ttsVoice', 'Charon'),
   ttsModel: store.get('ttsModel', 'gemini-3.8-flash-lite-tts'),
+  city: store.get('city', ''),
 };
+
+// Arayüz panelleri (hud.js) için olaylar
+const hudEvents = new EventTarget();
+let lastWeather = null;
+const activeTimers = []; // { bitis: Date, mesaj }
 
 // ---------------------------------------------------------------------------
 // Arayüz
@@ -63,6 +69,7 @@ function addMsg(kind, text, link) {
   }
   ui.log.append(el);
   ui.log.scrollTop = ui.log.scrollHeight;
+  if (typeof hudEvents !== 'undefined') hudEvents.dispatchEvent(new CustomEvent('message', { detail: { kind, text } }));
   return el;
 }
 
@@ -429,13 +436,7 @@ const TOOLS = {
   hava_durumu: {
     description: 'Bir şehrin güncel hava durumunu ve bugünkü en düşük/en yüksek sıcaklığını getirir.',
     parameters: S({ sehir: { type: 'string', description: 'Şehir adı, örn. İstanbul' } }, ['sehir']),
-    run: async ({ sehir }) => {
-      const g = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=tr&name=${encodeURIComponent(sehir)}`)).json();
-      const p = g.results?.[0];
-      if (!p) return { hata: 'Şehir bulunamadı' };
-      const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1`)).json();
-      return { yer: `${p.name}, ${p.country || ''}`, simdi: w.current, bugun: w.daily, hava_kodu_aciklama: 'WMO kodu: 0 açık, 1-3 parçalı bulutlu, 45-48 sis, 51-67 yağmur/çisenti, 71-77 kar, 80-82 sağanak, 95-99 fırtına' };
-    },
+    run: ({ sehir }) => fetchWeather(sehir),
   },
   web_sitesi_ac: {
     description: 'Verilen web adresini tarayıcıda açar.',
@@ -457,7 +458,12 @@ const TOOLS = {
     parameters: S({ saniye: { type: 'number', description: 'Kaç saniye sonra' }, mesaj: { type: 'string', description: 'Süre dolunca söylenecek mesaj' } }, ['saniye']),
     run: ({ saniye, mesaj }) => {
       const ms = Math.max(1, Number(saniye)) * 1000;
+      const timer = { bitis: new Date(Date.now() + ms), mesaj: mesaj || 'Zamanlayıcı' };
+      activeTimers.push(timer);
+      hudEvents.dispatchEvent(new Event('tasks'));
       setTimeout(() => {
+        activeTimers.splice(activeTimers.indexOf(timer), 1);
+        hudEvents.dispatchEvent(new Event('tasks'));
         const m = mesaj || 'Zamanlayıcı doldu efendim.';
         addMsg('bot', '⏰ ' + m);
         if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
@@ -473,6 +479,7 @@ const TOOLS = {
       const notes = store.get('notes', []);
       notes.push({ metin, zaman: new Date().toLocaleString('tr-TR') });
       store.set('notes', notes);
+      hudEvents.dispatchEvent(new Event('tasks'));
       return { tamam: true, not_sayisi: notes.length };
     },
   },
@@ -484,7 +491,7 @@ const TOOLS = {
   notlari_sil: {
     description: 'Tüm notları siler. Önce kullanıcıdan onay al.',
     parameters: S({}),
-    run: () => { store.set('notes', []); return { tamam: true }; },
+    run: () => { store.set('notes', []); hudEvents.dispatchEvent(new Event('tasks')); return { tamam: true }; },
   },
 };
 
@@ -537,6 +544,36 @@ const PC_TOOLS = {
     }, ['onaylandi']),
   },
 };
+
+const WMO = {
+  0: 'Açık', 1: 'Az bulutlu', 2: 'Parçalı bulutlu', 3: 'Kapalı', 45: 'Sisli', 48: 'Kırağılı sis',
+  51: 'Hafif çisenti', 53: 'Çisenti', 55: 'Yoğun çisenti', 61: 'Hafif yağmur', 63: 'Yağmurlu', 65: 'Kuvvetli yağmur',
+  66: 'Dondurucu yağmur', 67: 'Dondurucu yağmur', 71: 'Hafif kar', 73: 'Karlı', 75: 'Yoğun kar', 77: 'Kar taneleri',
+  80: 'Sağanak', 81: 'Sağanak', 82: 'Şiddetli sağanak', 85: 'Kar sağanağı', 86: 'Kar sağanağı',
+  95: 'Gök gürültülü', 96: 'Dolu ve fırtına', 99: 'Dolu ve fırtına',
+};
+
+async function fetchWeather(sehir, coords) {
+  let p;
+  if (coords) {
+    p = { name: 'Bulunduğunuz konum', country: '', latitude: coords.latitude, longitude: coords.longitude };
+  } else {
+    const g = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=tr&name=${encodeURIComponent(sehir)}`)).json();
+    p = g.results?.[0];
+    if (!p) return { hata: 'Şehir bulunamadı' };
+  }
+  const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1`)).json();
+  const result = {
+    yer: [p.name, p.country].filter(Boolean).join(', '),
+    koordinat: { enlem: p.latitude, boylam: p.longitude },
+    durum: WMO[w.current?.weather_code] || 'Bilinmiyor',
+    simdi: w.current,
+    bugun: w.daily,
+  };
+  lastWeather = result;
+  hudEvents.dispatchEvent(new CustomEvent('weather', { detail: result }));
+  return result;
+}
 
 async function openUrl(url) {
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
@@ -719,6 +756,7 @@ $('settingsBtn').addEventListener('click', () => {
   $('pcUrl').value = settings.pcUrl;
   $('ttsEngine').value = settings.ttsEngine;
   $('ttsVoice').value = settings.ttsVoice;
+  $('city').value = settings.city;
   loadVoices();
   ui.dialog.showModal();
 });
@@ -731,8 +769,10 @@ $('saveBtn').addEventListener('click', () => {
   settings.pcUrl = $('pcUrl').value.trim();
   settings.ttsEngine = $('ttsEngine').value;
   settings.ttsVoice = $('ttsVoice').value;
+  settings.city = $('city').value.trim();
   for (const k of Object.keys(settings)) store.set(k, settings[k]);
   detectPc();
+  hudEvents.dispatchEvent(new Event('settings'));
 });
 
 // Gemini ses listesi + önizleme

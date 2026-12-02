@@ -17,8 +17,11 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body data-state="idle">
+  <!-- Arka plan: şehir silüeti, ızgara, çerçeve parlaması -->
+  <svg id="city" class="city" aria-hidden="true" preserveAspectRatio="none"></svg>
   <div class="bg-grid" aria-hidden="true"></div>
   <div class="scanlines" aria-hidden="true"></div>
+  <div class="visor" aria-hidden="true"></div>
 
   <!-- Açılış animasyonu -->
   <div id="boot" class="boot" aria-hidden="true">
@@ -28,49 +31,73 @@
   </div>
 
   <header class="top">
-    <div class="brand">
-      <span class="brand-name">Y.A.Y.A.M.A.Z</span>
-      <span class="brand-sub">Kişisel Asistan Arayüzü</span>
+    <div class="top-left">
+      <span class="mic-dot" aria-hidden="true"></span>
+      <div class="brand">
+        <span class="brand-name">Y.A.Y.A.M.A.Z</span>
+        <span id="voiceStatus" class="brand-sub">SESLİ KOMUT HAZIR</span>
+      </div>
     </div>
-    <div class="status-pills">
-      <span id="clockMini" class="clock-mini">--:--</span>
+    <div class="top-center">
+      <div id="clockBig" class="clock-big">--:--</div>
+      <div id="dateText" class="date-text">—</div>
+    </div>
+    <div class="top-right">
       <span id="pcPill" class="pill off" title="Bilgisayar modülü">PC</span>
-      <button id="settingsBtn" class="icon-btn" aria-label="Ayarlar">⚙</button>
+      <span id="netPill" class="pill" title="İnternet">AĞ</span>
+      <button id="settingsBtn" class="icon-btn" aria-label="Ayarlar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.4 4.6-.1-2.2 2-1.6-2-3.4-2.4.9a8 8 0 0 0-1.9-1.1L15.6 3h-4l-.4 2.6a8 8 0 0 0-1.9 1.1l-2.4-.9-2 3.4 2 1.6a8 8 0 0 0 0 2.2l-2 1.6 2 3.4 2.4-.9c.6.5 1.2.8 1.9 1.1l.4 2.6h4l.4-2.6c.7-.3 1.3-.6 1.9-1.1l2.4.9 2-3.4-2-1.5Z"/></svg>
+      </button>
     </div>
   </header>
 
   <main class="hud">
-    <!-- Sol panel: saat ve sistem -->
-    <aside class="panel left">
-      <div class="panel-box">
-        <div class="panel-label">ZAMAN</div>
-        <div id="clockBig" class="clock-big">--:--</div>
-        <div id="dateText" class="date-text">—</div>
-        <div class="seconds-bar"><span id="secBar"></span></div>
-      </div>
-      <div class="panel-box">
-        <div class="panel-label">SİSTEM</div>
-        <dl class="readout">
-          <dt>Durum</dt><dd id="sysState">ÇEVRİMİÇİ</dd>
-          <dt>Bilgisayar</dt><dd id="sysPc">BAĞLI DEĞİL</dd>
-          <dt>Ağ</dt><dd id="sysNet">—</dd>
-          <dt>Pil</dt><dd id="sysBat">—</dd>
-        </dl>
-      </div>
-      <div class="panel-box">
-        <div class="panel-label">ÇEKİRDEK</div>
-        <dl class="readout">
-          <dt>Model</dt><dd id="sysModel">—</dd>
-          <dt>Ses</dt><dd id="sysVoice">—</dd>
-          <dt>Dinleme</dt><dd id="sysListen">DOKUNARAK</dd>
-        </dl>
-      </div>
-    </aside>
+    <!-- SOL SÜTUN -->
+    <div class="col col-left">
+      <section class="panel" id="panelSystem">
+        <h3 class="panel-label">SİSTEM DURUMU</h3>
+        <div class="bars">
+          <div class="bar-row"><span>İŞLEMCİ</span><div class="bar"><i id="barCpu"></i></div><b id="valCpu">—</b></div>
+          <div class="bar-row"><span>BELLEK</span><div class="bar"><i id="barRam"></i></div><b id="valRam">—</b></div>
+          <div class="bar-row"><span>DEPOLAMA</span><div class="bar"><i id="barDisk"></i></div><b id="valDisk">—</b></div>
+          <div class="bar-row"><span>PİL</span><div class="bar"><i id="barBat"></i></div><b id="valBat">—</b></div>
+          <div class="bar-row"><span>AĞ</span><div class="bar"><i id="barNet"></i></div><b id="valNet">—</b></div>
+        </div>
+        <p id="sysHint" class="hint"></p>
+      </section>
 
-    <!-- Orta: reaktör -->
-    <section class="center">
+      <section class="panel" id="panelEnv">
+        <h3 class="panel-label">ORTAM</h3>
+        <div class="env">
+          <div class="env-main">
+            <svg class="env-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg>
+            <div>
+              <div id="envTemp" class="env-temp">—°</div>
+              <div id="envCond" class="env-cond">Veri yok</div>
+            </div>
+          </div>
+          <dl class="env-grid">
+            <dt>HİSSEDİLEN</dt><dd id="envFeels">—</dd>
+            <dt>NEM</dt><dd id="envHum">—</dd>
+            <dt>RÜZGÂR</dt><dd id="envWind">—</dd>
+            <dt>YAĞIŞ</dt><dd id="envRain">—</dd>
+          </dl>
+          <button id="envBtn" type="button" class="link-btn">Şehir seç</button>
+        </div>
+      </section>
+
+      <section class="panel" id="panelVoice">
+        <h3 class="panel-label">SES ASİSTANI</h3>
+        <canvas id="voiceWave" class="voice-wave" width="600" height="110" aria-hidden="true"></canvas>
+        <div id="lastHeard" class="last-heard">Henüz komut yok</div>
+      </section>
+    </div>
+
+    <!-- ORTA SÜTUN -->
+    <div class="col col-center">
+      <div class="target-label">HEDEF ANALİZİ</div>
       <button id="core" class="core idle" aria-label="Konuşmak için dokun">
-        <svg class="reactor" viewBox="0 0 400 400" aria-hidden="true">
+        <svg class="reactor" viewBox="-40 -40 480 480" aria-hidden="true">
           <defs>
             <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
               <stop offset="0" class="stop-hi"/>
@@ -79,29 +106,65 @@
             </radialGradient>
             <path id="textRing" d="M200,200 m-162,0 a162,162 0 1,1 324,0 a162,162 0 1,1 -324,0"/>
           </defs>
+          <!-- nişangâh -->
+          <g class="reticle">
+            <path d="M-30,10 V-30 H10 M390,-30 H430 V10 M430,390 V430 H390 M10,430 H-30 V390"/>
+            <line x1="200" y1="-34" x2="200" y2="-6"/><line x1="200" y1="406" x2="200" y2="434"/>
+            <line x1="-34" y1="200" x2="-6" y2="200"/><line x1="406" y1="200" x2="434" y2="200"/>
+          </g>
           <g id="ticks" class="ticks"></g>
           <g class="spin s-slow"><circle cx="200" cy="200" r="178" class="arc thin" stroke-dasharray="120 20 40 20 200 30 60 30"/></g>
-          <g class="spin s-rev"><text class="ring-text"><textPath href="#textRing">YAYAMAZ • SİSTEM ÇEVRİMİÇİ • SES ARAYÜZÜ AKTİF • YAYAMAZ • TÜM SİSTEMLER HAZIR •</textPath></text></g>
+          <g class="spin s-rev"><circle cx="200" cy="200" r="182" fill="none" stroke="none"/><text class="ring-text"><textPath href="#textRing">YAYAMAZ • SİSTEM ÇEVRİMİÇİ • SES ARAYÜZÜ AKTİF • YAYAMAZ • TÜM SİSTEMLER HAZIR •</textPath></text></g>
           <g class="spin s-mid"><circle cx="200" cy="200" r="145" class="arc thick" stroke-dasharray="160 70 90 70 130 70"/></g>
           <g class="spin s-rev-fast"><circle cx="200" cy="200" r="132" class="arc dash" stroke-dasharray="2 6"/></g>
           <circle cx="200" cy="200" r="118" class="arc faint"/>
           <g class="spin s-fast"><circle cx="200" cy="200" r="64" class="arc thin" stroke-dasharray="30 12"/></g>
           <circle cx="200" cy="200" r="52" fill="url(#coreGlow)" class="core-disc"/>
           <circle cx="200" cy="200" r="26" class="core-inner"/>
+          <circle cx="200" cy="200" r="6" class="core-dot"/>
         </svg>
-        <canvas id="wave" class="wave" width="800" height="800" aria-hidden="true"></canvas>
+        <canvas id="wave" class="wave" width="960" height="960" aria-hidden="true"></canvas>
       </button>
       <div id="stateText" class="state-text">Konuşmak için dokun</div>
       <div id="liveText" class="live-text"></div>
-    </section>
 
-    <!-- Sağ panel: konuşma kaydı -->
-    <aside class="panel right">
-      <div class="panel-box log-box">
-        <div class="panel-label">İLETİŞİM KAYDI</div>
-        <section id="log" class="log" aria-live="polite"></section>
+      <div class="ops-bar">
+        <span id="opsText">TÜM SİSTEMLER ÇALIŞIYOR</span>
+        <div class="ops-meter"><i></i></div>
       </div>
-    </aside>
+
+      <nav class="dock" aria-label="Hızlı komutlar">
+        <button class="dock-btn" id="dockTalk" type="button"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>KONUŞ</span></button>
+        <button class="dock-btn" id="dockWeather" type="button"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18Z"/></svg><span>HAVA</span></button>
+        <button class="dock-btn" id="dockTasks" type="button"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><span>GÖREVLER</span></button>
+        <button class="dock-btn" id="dockSystem" type="button"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>SİSTEM</span></button>
+        <button class="dock-btn" id="dockSettings" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>AYARLAR</span></button>
+      </nav>
+    </div>
+
+    <!-- SAĞ SÜTUN -->
+    <div class="col col-right">
+      <section class="panel" id="panelLoc">
+        <h3 class="panel-label">KONUM</h3>
+        <div class="loc">
+          <canvas id="radar" class="radar" width="300" height="300" aria-hidden="true"></canvas>
+          <div class="loc-info">
+            <div id="locCity" class="loc-city">BİLİNMİYOR</div>
+            <div id="locCoord" class="loc-coord">—</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="panelTasks">
+        <h3 class="panel-label">GÖREVLER</h3>
+        <ul id="taskList" class="task-list"></ul>
+      </section>
+
+      <section class="panel log-panel">
+        <h3 class="panel-label">İLETİŞİM</h3>
+        <section id="log" class="log" aria-live="polite"></section>
+      </section>
+    </div>
   </main>
 
   <footer class="bottom">
@@ -123,6 +186,10 @@
       <label>Gemini API anahtarı
         <input id="apiKey" type="password" placeholder="AIza…" autocomplete="off">
         <small>Ücretsiz anahtar: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Anahtar yalnızca bu cihazda saklanır.</small>
+      </label>
+      <label>Şehir (ortam ve konum panelleri için)
+        <input id="city" type="text" placeholder="örn. İstanbul">
+        <small>Boş bırakırsanız ORTAM panelindeki düğmeyle cihazın konumunu kullanabilirsiniz.</small>
       </label>
       <label>Model
         <input id="model" type="text" placeholder="gemini-3.5-flash-lite">
