@@ -1,0 +1,18 @@
+{
+  "name": "Yayamaz - Kızıl Panda Asistan",
+  "short_name": "Yayamaz",
+  "description": "Ormanda yaşayan, Türkçe konuşan kızıl panda sesli asistan",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#9fd0f0",
+  "theme_color": "#2b4a7a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

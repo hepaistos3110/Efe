@@ -1,3 +1,5 @@
+> 🐾 **Yayamaz** (3D kızıl panda sesli asistan) kurulumu için: [YAYAMAZ.md](YAYAMAZ.md)
+
 **English** | [Português (Brasil)](README_pt-BR.md) | [Español](README_es.md) | [简体中文](README_zh-CN.md)
 
 <p align="center">
