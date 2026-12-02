@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#05080f">
+  <meta name="theme-color" content="#02060d">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Yayamaz">
@@ -11,40 +11,109 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Oxanium:wght@400;500;600;700&family=Rajdhani:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-state="idle">
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- Açılış animasyonu -->
+  <div id="boot" class="boot" aria-hidden="true">
+    <div class="boot-title">Y.A.Y.A.M.A.Z</div>
+    <div id="bootLines" class="boot-lines"></div>
+    <div class="boot-bar"><span id="bootBar"></span></div>
+  </div>
+
   <header class="top">
-    <div class="brand">Y.A.Y.A.M.A.Z</div>
+    <div class="brand">
+      <span class="brand-name">Y.A.Y.A.M.A.Z</span>
+      <span class="brand-sub">Kişisel Asistan Arayüzü</span>
+    </div>
     <div class="status-pills">
+      <span id="clockMini" class="clock-mini">--:--</span>
       <span id="pcPill" class="pill off" title="Bilgisayar modülü">PC</span>
       <button id="settingsBtn" class="icon-btn" aria-label="Ayarlar">⚙</button>
     </div>
   </header>
 
-  <main>
-    <section class="core-wrap">
+  <main class="hud">
+    <!-- Sol panel: saat ve sistem -->
+    <aside class="panel left">
+      <div class="panel-box">
+        <div class="panel-label">ZAMAN</div>
+        <div id="clockBig" class="clock-big">--:--</div>
+        <div id="dateText" class="date-text">—</div>
+        <div class="seconds-bar"><span id="secBar"></span></div>
+      </div>
+      <div class="panel-box">
+        <div class="panel-label">SİSTEM</div>
+        <dl class="readout">
+          <dt>Durum</dt><dd id="sysState">ÇEVRİMİÇİ</dd>
+          <dt>Bilgisayar</dt><dd id="sysPc">BAĞLI DEĞİL</dd>
+          <dt>Ağ</dt><dd id="sysNet">—</dd>
+          <dt>Pil</dt><dd id="sysBat">—</dd>
+        </dl>
+      </div>
+      <div class="panel-box">
+        <div class="panel-label">ÇEKİRDEK</div>
+        <dl class="readout">
+          <dt>Model</dt><dd id="sysModel">—</dd>
+          <dt>Ses</dt><dd id="sysVoice">—</dd>
+          <dt>Dinleme</dt><dd id="sysListen">DOKUNARAK</dd>
+        </dl>
+      </div>
+    </aside>
+
+    <!-- Orta: reaktör -->
+    <section class="center">
       <button id="core" class="core idle" aria-label="Konuşmak için dokun">
-        <span class="ring r1"></span>
-        <span class="ring r2"></span>
-        <span class="ring r3"></span>
-        <span class="center"></span>
+        <svg class="reactor" viewBox="0 0 400 400" aria-hidden="true">
+          <defs>
+            <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0" class="stop-hi"/>
+              <stop offset="0.35" class="stop-mid"/>
+              <stop offset="1" class="stop-out"/>
+            </radialGradient>
+            <path id="textRing" d="M200,200 m-162,0 a162,162 0 1,1 324,0 a162,162 0 1,1 -324,0"/>
+          </defs>
+          <g id="ticks" class="ticks"></g>
+          <g class="spin s-slow"><circle cx="200" cy="200" r="178" class="arc thin" stroke-dasharray="120 20 40 20 200 30 60 30"/></g>
+          <g class="spin s-rev"><text class="ring-text"><textPath href="#textRing">YAYAMAZ • SİSTEM ÇEVRİMİÇİ • SES ARAYÜZÜ AKTİF • YAYAMAZ • TÜM SİSTEMLER HAZIR •</textPath></text></g>
+          <g class="spin s-mid"><circle cx="200" cy="200" r="145" class="arc thick" stroke-dasharray="160 70 90 70 130 70"/></g>
+          <g class="spin s-rev-fast"><circle cx="200" cy="200" r="132" class="arc dash" stroke-dasharray="2 6"/></g>
+          <circle cx="200" cy="200" r="118" class="arc faint"/>
+          <g class="spin s-fast"><circle cx="200" cy="200" r="64" class="arc thin" stroke-dasharray="30 12"/></g>
+          <circle cx="200" cy="200" r="52" fill="url(#coreGlow)" class="core-disc"/>
+          <circle cx="200" cy="200" r="26" class="core-inner"/>
+        </svg>
+        <canvas id="wave" class="wave" width="800" height="800" aria-hidden="true"></canvas>
       </button>
       <div id="stateText" class="state-text">Konuşmak için dokun</div>
       <div id="liveText" class="live-text"></div>
     </section>
 
-    <section id="log" class="log" aria-live="polite"></section>
+    <!-- Sağ panel: konuşma kaydı -->
+    <aside class="panel right">
+      <div class="panel-box log-box">
+        <div class="panel-label">İLETİŞİM KAYDI</div>
+        <section id="log" class="log" aria-live="polite"></section>
+      </div>
+    </aside>
   </main>
 
   <footer class="bottom">
     <label class="toggle">
       <input type="checkbox" id="wakeToggle">
+      <span class="switch" aria-hidden="true"></span>
       <span>Sürekli dinle ("Yayamaz, …")</span>
     </label>
     <form id="textForm" class="text-form">
-      <input id="textInput" type="text" placeholder="Ya da buraya yaz…" autocomplete="off">
-      <button type="submit">Gönder</button>
+      <span class="prompt" aria-hidden="true">›</span>
+      <input id="textInput" type="text" placeholder="Komut yazın…" autocomplete="off">
+      <button type="submit">GÖNDER</button>
     </form>
   </footer>
 
@@ -89,5 +158,6 @@
   </dialog>
 
   <script src="app.js"></script>
+  <script src="hud.js"></script>
 </body>
 </html>

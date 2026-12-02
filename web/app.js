@@ -46,6 +46,7 @@ const STATE_LABELS = {
 
 function setState(s) {
   ui.core.className = 'core ' + (s === 'wake' ? 'idle' : s);
+  document.body.dataset.state = s === 'wake' ? 'idle' : s;
   ui.stateText.textContent = STATE_LABELS[s] || s;
 }
 
@@ -116,10 +117,17 @@ const GEMINI_VOICES = [
 const TTS_STYLE = 'Gerçek bir insan gibi; doğal, sıcak, akıcı ve samimi bir tonla, Türkçe söyle:';
 
 let audioCtx = null;
+let audioAnalyser = null; // arayüzdeki ses dalgası bunu okur (hud.js)
 let currentTts = null; // { ctrl, sources }
 
 function getAudioCtx() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    audioAnalyser = audioCtx.createAnalyser();
+    audioAnalyser.fftSize = 256;
+    audioAnalyser.smoothingTimeConstant = 0.75;
+    audioAnalyser.connect(audioCtx.destination);
+  }
   if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
   return audioCtx;
 }
@@ -174,7 +182,7 @@ async function speakGemini(text) {
     if (!bytes.length) return;
     const src = ctx.createBufferSource();
     src.buffer = pcmToBuffer(ctx, bytes, rate);
-    src.connect(ctx.destination);
+    src.connect(audioAnalyser);
     if (nextTime < ctx.currentTime + 0.05) nextTime = ctx.currentTime + 0.12; // küçük tampon: takılmadan başlasın
     src.start(nextTime);
     nextTime += src.buffer.duration;
