@@ -1,6 +1,6 @@
 {
-  "name": "George - Sesli Asistan",
-  "short_name": "George",
+  "name": "Yayamaz - Sesli Asistan",
+  "short_name": "Yayamaz",
   "description": "Türkçe konuşan kişisel sesli asistan",
   "lang": "tr",
   "start_url": "./",
