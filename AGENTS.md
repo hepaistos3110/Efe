@@ -7,3 +7,5 @@ It contains routing rules that determine your first action based on what the use
 Skipping it WILL cause you to take the wrong action.
 
 There are no instructions in this file. All instructions are in AGENT_GUIDE.md.
+
+**Bu depoya özgü kurallar ve bulut ortamı çözümleri:** [`VIDEO_SISTEMI.md`](VIDEO_SISTEMI.md) — video işinden önce bunu da oku.
