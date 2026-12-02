@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""George bilgisayar modülü.
+"""Yayamaz bilgisayar modülü.
 
 Çalıştırınca:
-  1. George uygulamasını (web/ klasörü) http://localhost:8765 adresinde açar.
+  1. Yayamaz uygulamasını (web/ klasörü) http://localhost:8765 adresinde açar.
   2. Uygulamadan gelen bilgisayar komutlarını (program açma, ses ayarı vb.) yerine getirir.
 
 Yalnızca bu bilgisayardan (localhost) erişilebilir. Ek paket gerekmez (Python 3.8+).
@@ -452,7 +452,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="George bilgisayar modülü")
+    ap = argparse.ArgumentParser(description="Yayamaz bilgisayar modülü")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--tarayici-acma", action="store_true", help="Başlangıçta tarayıcıyı açma")
     a = ap.parse_args()
@@ -462,7 +462,7 @@ def main() -> None:
 
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     url = f"http://localhost:{a.port}"
-    print(f"George hazır: {url}  ({SYSTEM})")
+    print(f"Yayamaz hazır: {url}  ({SYSTEM})")
     print("Kapatmak için Ctrl+C")
     if not a.tarayici_acma:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()

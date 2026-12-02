@@ -1,4 +1,4 @@
-/* George: Türkçe sesli asistan (Gemini + Web Speech API) */
+/* Yayamaz: Türkçe sesli asistan (Gemini + Web Speech API) */
 'use strict';
 
 // ---------------------------------------------------------------------------
@@ -7,7 +7,7 @@
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite'; // hızlı: sesli sohbet için ideal
 const FALLBACK_MODEL = 'gemini-3.5-flash';
 const REQUEST_TIMEOUT_MS = 20000;
-const WAKE_RE = /^\s*(hey\s+|hay\s+)?(george|corc|corç|jorj|corç|jorç|cork|georg)[\s,.!?]*/i;
+const WAKE_RE = /^\s*(hey\s+|hay\s+)?(yaya\s?maz|yayamas|yayamazs?|yaya\s?mas|ya\s?yamaz)[\s,.!?]*/i;
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem('george.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
@@ -35,7 +35,7 @@ const ui = {
 const STATE_LABELS = {
   idle: 'Konuşmak için dokun',
   listening: 'Dinliyorum…',
-  wake: '"George" demeni bekliyorum',
+  wake: '"Yayamaz" demeni bekliyorum',
   thinking: 'Düşünüyorum…',
   speaking: 'Konuşuyorum (durdurmak için dokun)',
   error: 'Bir sorun oldu',
@@ -415,7 +415,7 @@ let history = [];
 function systemPrompt() {
   const now = new Date().toLocaleString('tr-TR', { dateStyle: 'full', timeStyle: 'short' });
   return [
-    'Sen George\'sun: Iron Man filmlerindeki J.A.R.V.I.S. gibi zeki, kibar, hafif esprili bir kişisel sesli asistan.',
+    'Sen Yayamaz\'sun: Iron Man filmlerindeki J.A.R.V.I.S. gibi zeki, kibar, hafif esprili bir kişisel sesli asistan.',
     'Her zaman Türkçe konuş. Kullanıcıya ara sıra "efendim" diye hitap et.',
     'Cevapların sesli okunacak: kısa ve doğal konuş (genelde 1-3 cümle), madde işareti, markdown, emoji veya link yazma.',
     'Bir işlem istenirse uygun aracı hemen çağır, sonra ne yaptığını tek cümleyle söyle.',
@@ -589,9 +589,9 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   await detectPc();
   if (!SR) addMsg('err', 'Bu tarayıcıda sesli dinleme yok; yazarak konuşabilirsiniz. (Önerilen: Chrome veya Edge)');
   if (!settings.apiKey) {
-    addMsg('bot', 'Merhaba, ben George. Başlamak için ⚙ Ayarlar\'dan ücretsiz Gemini API anahtarınızı girin.');
+    addMsg('bot', 'Merhaba, ben Yayamaz. Başlamak için ⚙ Ayarlar\'dan ücretsiz Gemini API anahtarınızı girin.');
   } else {
-    addMsg('bot', 'Merhaba efendim, George hizmetinizde. Konuşmak için ortadaki çembere dokunun.');
+    addMsg('bot', 'Merhaba efendim, Yayamaz hizmetinizde. Konuşmak için ortadaki çembere dokunun.');
   }
   if (store.get('wake', false) && SR) { ui.wake.checked = true; startListening('wake'); }
 })();
