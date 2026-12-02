@@ -12,4 +12,15 @@ Bu depo OpenMontage (https://github.com/OpenMontageInc/OpenMontage) video üreti
 It contains routing rules that determine your first action based on what the user asked.
 Skipping it WILL cause you to take the wrong action. See `PROJECT_CONTEXT.md` for architecture.
 
-Kurulum: `make setup` (Python sanal ortamı `.venv`, Remotion bağımlılıkları, `.env`).
+## Kurulum (bulut oturumu)
+
+`.venv` ya da `.env` yoksa video işine başlamadan önce kur:
+
+```bash
+make setup   # .venv, Remotion npm paketleri, piper-tts, HyperFrames, .env
+sed -i 's|^# GEMINI_API_KEY=.*|GEMINI_API_KEY=proxy-injected-placeholder|' .env
+```
+
+Gemini/Google anahtarı bulut ortamında proxy tarafından eklenir (generativelanguage.googleapis.com);
+`.env` içindeki değer yalnızca araçların Google sağlayıcılarını (Imagen, Lyria müzik, Gemini TTS,
+Gemini Omni video) etkin görmesi için bir yer tutucudur. Gerçek anahtarı asla `.env`'e ya da depoya yazma.
