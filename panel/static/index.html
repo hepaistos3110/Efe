@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>George · Video Paneli</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<section id="login" hidden>
+  <form id="loginForm" class="card login">
+    <h1>🎬 George</h1>
+    <p class="muted">Video paneline giriş</p>
+    <input type="password" id="pw" placeholder="Şifre" autocomplete="current-password" required autofocus>
+    <button type="submit">Giriş</button>
+    <p id="loginErr" class="err"></p>
+  </form>
+</section>
+
+<section id="app" hidden>
+  <header>
+    <h1>🎬 George <span class="muted">Video Paneli</span></h1>
+    <div class="hdr-right">
+      <span id="live" class="pill off" title="Canlı bağlantı">● canlı</span>
+      <span id="yt" class="pill">YouTube…</span>
+      <button class="ghost" id="logout">Çıkış</button>
+    </div>
+  </header>
+
+  <main>
+    <form id="upForm" class="card">
+      <h2>Yeni video gönder</h2>
+      <label id="drop" class="drop">
+        <input type="file" id="files" accept="video/*" multiple hidden>
+        <span id="dropText">Videoları buraya sürükle ya da <u>seç</u></span>
+      </label>
+      <div class="row">
+        <input id="title" placeholder="İş adı (isteğe bağlı)" maxlength="80">
+        <select id="format">
+          <option value="shorts">Dikey · Shorts 9:16</option>
+          <option value="yatay">Yatay · 16:9</option>
+          <option value="oto">George karar versin</option>
+        </select>
+        <select id="count">
+          <option value="1">1 video</option><option value="2">2 video</option><option value="3">3 video</option>
+        </select>
+      </div>
+      <textarea id="note" rows="3" placeholder="George'a not: neyi beğendin, nasıl bir video istiyorsun, dil, süre, tarz…"></textarea>
+      <div class="row">
+        <button type="submit" id="upBtn">Gönder ve üretime başla</button>
+        <div class="bar grow" hidden id="upBarWrap"><div id="upBar"></div><span id="upPct"></span></div>
+      </div>
+    </form>
+
+    <div id="jobs"></div>
+    <p id="empty" class="muted center" hidden>Henüz iş yok. Yukarıdan bir video gönder.</p>
+  </main>
+</section>
+<script src="/app.js"></script>
+</body>
+</html>

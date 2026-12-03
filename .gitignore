@@ -116,3 +116,6 @@ pytest-of-*/
 
 # GFPGAN/facexlib download face-detection weights to ./gfpgan/weights at runtime
 gfpgan/
+
+# George video paneli verileri (videolar, şifre, YouTube belirteci)
+panel_data/
