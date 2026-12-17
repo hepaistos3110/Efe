@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Husky Hava</string>
+    <string name="widget_name">Husky · Hava durumu</string>
+    <string name="widget_desc">Dokun, husky kalkıp Alanya\'nın havasını söylesin</string>
+    <string name="dog">Husky köpek</string>
+    <string name="manual_hint">Ana ekranda boş bir yere basılı tut → Araçlar → Husky Hava</string>
+    <string name="intro">Husky\'n hazır! Ana ekrana ekle, sonra köpeğe dokun: iki patisinin üstüne kalkıp Alanya\'nın hava durumunu gösterecek.</string>
+    <string name="add">Ana ekrana ekle</string>
+</resources>
